@@ -1,0 +1,24 @@
+{
+  "name": "ayurscan-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "AyurScan - Ayurvedic Food & Body Guide (Cloudflare Workers + Hono + D1 + R2 + React PWA)",
+  "scripts": {
+    "dev": "wrangler dev",
+    "dev:client": "npm --prefix client run dev",
+    "build": "npm --prefix client run build",
+    "build:client": "npm --prefix client run build",
+    "build:worker": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && npm --prefix client run typecheck",
+    "d1:migrate:local": "wrangler d1 migrations apply ayurscan-db --local",
+    "d1:seed:local": "wrangler d1 execute ayurscan-db --local --file=./seed.sql"
+  },
+  "dependencies": {
+    "hono": "^4.7.4"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20250224.0",
+    "typescript": "^5.7.3",
+    "wrangler": "^3.114.0"
+  }
+}
