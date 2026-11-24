@@ -5,8 +5,8 @@ import { HomePage } from './pages/HomePage';
 import { FoodsPage } from './pages/FoodsPage';
 import { HistoryPage } from './pages/HistoryPage';
 import { ProfilePage } from './pages/ProfilePage';
-import { getHealth } from './lib/api';
-import type { FoodItem } from './types';
+import { getHealth, getFoods, getAuthMe } from './lib/api';
+import type { FoodItem, AvatarStateRecord, UserRecord } from './types';
 
 interface ThaliItem {
   food: FoodItem;
@@ -17,33 +17,36 @@ export const App: React.FC = () => {
   const [currentTab, setCurrentTab] = useState<NavTab>('home');
   const [foodCount, setFoodCount] = useState<number | null>(null);
   const [isOnline, setIsOnline] = useState<boolean>(true);
+  const [allFoods, setAllFoods] = useState<FoodItem[]>([]);
   const [thali, setThali] = useState<ThaliItem[]>([]);
+  const [avatarState, setAvatarState] = useState<AvatarStateRecord | null>(null);
+  const [user, setUser] = useState<UserRecord | null>(null);
 
   useEffect(() => {
     let active = true;
 
-    async function checkBackend() {
+    async function initialize() {
       try {
-        const res = await getHealth();
+        const [healthRes, foodsRes] = await Promise.all([
+          getHealth().catch(() => null),
+          getFoods().catch(() => [])
+        ]);
+
         if (active) {
-          setFoodCount(res.food_count);
-          setIsOnline(res.ok);
+          if (healthRes) {
+            setFoodCount(healthRes.food_count);
+            setIsOnline(healthRes.ok);
+          }
+          if (foodsRes) {
+            setAllFoods(foodsRes);
+          }
         }
       } catch (err) {
-        if (active) {
-          console.warn('API health check error:', err);
-          setIsOnline(false);
-        }
+        console.warn('Init error:', err);
       }
     }
 
-    checkBackend();
-    const interval = setInterval(checkBackend, 30000);
-
-    return () => {
-      active = false;
-      clearInterval(interval);
-    };
+    initialize();
   }, []);
 
   const totalThaliCount = thali.reduce((sum, item) => sum + item.quantity, 0);
@@ -54,7 +57,13 @@ export const App: React.FC = () => {
 
       <main className="flex-1 max-w-md mx-auto w-full px-3.5">
         {currentTab === 'home' && (
-          <HomePage onNavigate={setCurrentTab} foodCount={foodCount} />
+          <HomePage
+            onNavigate={setCurrentTab}
+            foodCount={foodCount}
+            allFoods={allFoods}
+            avatarState={avatarState}
+            onAvatarUpdated={(newAvatar) => setAvatarState(newAvatar)}
+          />
         )}
         {currentTab === 'foods' && (
           <FoodsPage thali={thali} setThali={setThali} />

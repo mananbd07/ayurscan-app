@@ -4,6 +4,7 @@ import type {
   IncompatibleRuleRow,
   CookingStyle,
   MealTime,
+  PrakritiType,
   PlateAnalysisResult,
   ViruddhaAlert,
   ItemBreakdown,
@@ -13,6 +14,10 @@ import type {
 export interface AnalyzePlateOptions {
   cookingStyle?: CookingStyle;
   mealTime?: MealTime;
+  userPrakriti?: {
+    primary: PrakritiType;
+    secondary?: PrakritiType | null;
+  };
 }
 
 export interface ItemWithFood {
@@ -91,6 +96,7 @@ export function analyzePlate(
 ): PlateAnalysisResult {
   const cookingStyle = options.cookingStyle || 'home';
   const mealTime = options.mealTime || 'afternoon';
+  const userPrakriti = options.userPrakriti;
   const isRestaurant = cookingStyle === 'restaurant_ghee';
 
   let totalCalories = 0;
@@ -224,7 +230,6 @@ export function analyzePlate(
     const foodsB = tagToFoodNames[rule.tag_b];
 
     if (foodsA && foodsB && !seenRuleCodes.has(rule.rule_code)) {
-      // Ensure it's not the exact same single item triggering both unless tag_b is night_meal
       const combined = Array.from(new Set([...foodsA, ...foodsB]));
       if (rule.tag_b === 'night_meal' || combined.length >= 2 || foodsA !== foodsB) {
         seenRuleCodes.add(rule.rule_code);
@@ -243,14 +248,12 @@ export function analyzePlate(
   // Anupana kitchen remedies: assemble top 2-3 practical tips
   const remediesSet = new Set<string>();
 
-  // Add remedies from any active Viruddha Ahara alerts first
   for (const alert of viruddhaAlerts) {
     if (alert.remedy && remediesSet.size < 3) {
       remediesSet.add(alert.remedy);
     }
   }
 
-  // Add anupana tips from the most potent dishes
   for (const { food } of items) {
     if (remediesSet.size >= 3) break;
     if (food.anupana_tip && food.anupana_tip.trim()) {
@@ -258,10 +261,47 @@ export function analyzePlate(
     }
   }
 
-  // Default balancing remedy if none collected
   if (remediesSet.size === 0) {
     remediesSet.add('Sip warm water seasoned with a pinch of roasted cumin and fennel after the meal to support digestive Agni.');
   }
+
+  // Personal Prakriti Alignment Computation (0-100)
+  let personalAlignment = 85;
+  let personalInsight = 'A well-balanced Indian meal supporting digestive Agni and doshic harmony.';
+
+  if (viruddhaAlerts.length > 0) {
+    personalAlignment -= viruddhaAlerts.length * 15;
+  }
+
+  const primaryDosha = userPrakriti?.primary || 'balanced';
+
+  if (primaryDosha === 'pitta') {
+    if (rawPittaDelta >= 2.0 || netViryaScore >= 3.0) {
+      personalAlignment -= 20;
+      personalInsight = 'Your Pitta-dominant Prakriti is sensitive to high thermal (Ushna) heat. Balance with cool cucumber raita or jeera buttermilk.';
+    } else if (rawPittaDelta < 0) {
+      personalAlignment += 10;
+      personalInsight = 'Excellent choice for your Pitta constitution: cooling ingredients pacify internal metabolic heat.';
+    }
+  } else if (primaryDosha === 'vata') {
+    if (rawVataDelta >= 2.0) {
+      personalAlignment -= 20;
+      personalInsight = 'Vata constitution benefits from grounding, warm, unctuous meals. Add a spoonful of pure A2 cow ghee.';
+    } else if (rawVataDelta < 0) {
+      personalAlignment += 10;
+      personalInsight = 'Nourishing and grounding for your Vata constitution, calming restless air/ether energy.';
+    }
+  } else if (primaryDosha === 'kapha') {
+    if (rawKaphaDelta >= 2.0 || mealTime === 'dinner') {
+      personalAlignment -= 20;
+      personalInsight = 'Kapha is elevated by heavy, oily meals and nighttime dairy. Season with black pepper, ginger, and cumin.';
+    } else if (rawKaphaDelta < 0) {
+      personalAlignment += 10;
+      personalInsight = 'Light and stimulating for your Kapha constitution, preventing sluggish lethargy.';
+    }
+  }
+
+  personalAlignment = Math.max(30, Math.min(100, personalAlignment));
 
   return {
     cooking_style: cookingStyle,
@@ -280,6 +320,8 @@ export function analyzePlate(
     },
     viruddha_alerts: viruddhaAlerts,
     anupana_remedies: Array.from(remediesSet).slice(0, 3),
-    items_breakdown: itemsBreakdown
+    items_breakdown: itemsBreakdown,
+    personal_alignment_score: personalAlignment,
+    personal_insight: personalInsight
   };
 }
