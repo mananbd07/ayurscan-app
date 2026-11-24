@@ -11,7 +11,7 @@ run_worker_first = true
 [[d1_databases]]
 binding = "DB"
 database_name = "ayurscan-db"
-database_id = "local-dev-placeholder"
+database_id = "1ab4b127-259d-4ed3-9a68-5379f08f9b38"
 
 [[r2_buckets]]
 binding = "BUCKET"

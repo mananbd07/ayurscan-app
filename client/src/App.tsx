@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { TopHeader } from './components/TopHeader';
 import { BottomNav, type NavTab } from './components/BottomNav';
+import { InstallPrompt } from './components/InstallPrompt';
 import { HomePage } from './pages/HomePage';
 import { FoodsPage } from './pages/FoodsPage';
 import { HistoryPage } from './pages/HistoryPage';
@@ -54,6 +55,7 @@ export const App: React.FC = () => {
   return (
     <div className="min-h-screen bg-[#FAF6F0] flex flex-col font-sans">
       <TopHeader foodCount={foodCount} isOnline={isOnline} />
+      <InstallPrompt />
 
       <main className="flex-1 max-w-md mx-auto w-full px-3.5">
         {currentTab === 'home' && (
