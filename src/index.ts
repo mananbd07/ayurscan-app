@@ -22,6 +22,10 @@ import {
   handlePrakritiQuiz,
   handleGetAvatar
 } from './handlers/auth';
+import {
+  handleVoiceLog,
+  handleGetTodayDashboard
+} from './handlers/dashboard';
 
 const app = new Hono<{ Bindings: Env }>();
 
@@ -56,6 +60,10 @@ app.post('/api/auth/logout', handleLogout);
 app.get('/api/auth/me', handleGetMe);
 app.post('/api/profile/prakriti', handlePrakritiQuiz);
 app.get('/api/avatar', handleGetAvatar);
+
+// Task 4: Voice Logging & Dashboard routes
+app.post('/api/voice-log', handleVoiceLog);
+app.get('/api/dashboard/today', handleGetTodayDashboard);
 
 // Fallback to Cloudflare Static Assets for SPA frontend (PWA shell)
 app.all('*', async (c) => {
