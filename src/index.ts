@@ -14,6 +14,14 @@ import {
   handleGetMeals,
   handleDeleteMeal
 } from './handlers/scanner';
+import {
+  handleSignup,
+  handleLogin,
+  handleLogout,
+  handleGetMe,
+  handlePrakritiQuiz,
+  handleGetAvatar
+} from './handlers/auth';
 
 const app = new Hono<{ Bindings: Env }>();
 
@@ -40,6 +48,14 @@ app.post('/api/scan-food', handleScanFood);
 app.post('/api/meals', handleCreateMeal);
 app.get('/api/meals', handleGetMeals);
 app.delete('/api/meals/:id', handleDeleteMeal);
+
+// Task 3: Auth, Prakriti & Avatar Engine routes
+app.post('/api/auth/signup', handleSignup);
+app.post('/api/auth/login', handleLogin);
+app.post('/api/auth/logout', handleLogout);
+app.get('/api/auth/me', handleGetMe);
+app.post('/api/profile/prakriti', handlePrakritiQuiz);
+app.get('/api/avatar', handleGetAvatar);
 
 // Fallback to Cloudflare Static Assets for SPA frontend (PWA shell)
 app.all('*', async (c) => {

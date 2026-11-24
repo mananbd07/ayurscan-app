@@ -4,6 +4,7 @@ import type { NavTab } from '../components/BottomNav';
 import type { ScanFoodResponse, AvatarStateRecord, FoodItem } from '../types';
 import { FoodScanner } from '../components/FoodScanner';
 import { ScanResultModal } from '../components/ScanResultModal';
+import { AyurAvatar } from '../components/AyurAvatar';
 
 interface HomePageProps {
   onNavigate: (tab: NavTab) => void;
@@ -21,11 +22,6 @@ export const HomePage: React.FC<HomePageProps> = ({
   onAvatarUpdated
 }) => {
   const [scanResult, setScanResult] = useState<ScanFoodResponse | null>(null);
-
-  const aura = avatarState?.thermal_aura || 'balanced';
-  const mood = avatarState?.short_term_mood || 'balanced';
-  const ojas = avatarState?.ojas_score ?? 72;
-  const streak = avatarState?.healthy_streak_days ?? 0;
 
   return (
     <div className="space-y-4 pb-28 pt-2">
@@ -46,78 +42,16 @@ export const HomePage: React.FC<HomePageProps> = ({
         </div>
       </div>
 
-      {/* Personalized Avatar Hero Preview Card */}
-      <div className="bg-white rounded-3xl p-4 border border-[#1B3830]/10 shadow-sm relative overflow-hidden space-y-3">
-        <div className="flex items-start justify-between">
-          <div className="flex items-center gap-3">
-            {/* Visual Aura Orb */}
-            <div
-              className={`relative w-14 h-14 rounded-full flex items-center justify-center p-1 border-2 shadow-inner transition-all duration-300 ${
-                aura === 'hot'
-                  ? 'bg-orange-100 border-[#D96B27]'
-                  : aura === 'warm'
-                  ? 'bg-amber-50 border-amber-400'
-                  : aura === 'cool'
-                  ? 'bg-teal-50 border-[#2B7A8B]'
-                  : 'bg-emerald-50 border-[#2F5D50]'
-              }`}
-            >
-              <div className="w-10 h-10 rounded-full bg-white flex items-center justify-center text-xl shadow-xs">
-                {mood === 'warm_agitated'
-                  ? '🔥'
-                  : mood === 'sluggish_heavy'
-                  ? '😴'
-                  : mood === 'radiant'
-                  ? '✨'
-                  : mood === 'dry_restless'
-                  ? '💨'
-                  : '🧘‍♂️'}
-              </div>
-              <span
-                className={`absolute -bottom-1 -right-1 w-4 h-4 rounded-full border-2 border-white flex items-center justify-center ${
-                  aura === 'hot'
-                    ? 'bg-orange-500'
-                    : aura === 'warm'
-                    ? 'bg-amber-500'
-                    : aura === 'cool'
-                    ? 'bg-teal-500'
-                    : 'bg-emerald-500'
-                }`}
-                title={`Thermal Aura: ${aura}`}
-              >
-                <span className="w-1.5 h-1.5 rounded-full bg-white" />
-              </span>
-            </div>
-
-            <div>
-              <div className="flex items-center gap-2">
-                <h3 className="font-bold text-sm text-[#1B3830]">Your Ayurvedic Body</h3>
-                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#E7EFEA] text-[#2F5D50] border border-[#2F5D50]/20 capitalize">
-                  {mood.replace('_', ' ')}
-                </span>
-              </div>
-              <p className="text-xs text-[#1B3830]/70 mt-0.5">
-                Aura: <strong className="capitalize">{aura}</strong> • Ojas:{' '}
-                <strong className="text-[#2F5D50]">{ojas}/100</strong> • Streak:{' '}
-                <strong>{streak}d</strong>
-              </p>
-            </div>
-          </div>
-
-          <button
-            onClick={() => onNavigate('profile')}
-            className="text-[10px] font-bold text-[#2F5D50] bg-[#FAF6F0] px-2 py-1 rounded-xl border border-[#2F5D50]/20 hover:bg-[#E7EFEA]"
-          >
-            Prakriti Quiz
-          </button>
-        </div>
-
-        {avatarState?.status_narrative && (
-          <p className="text-[11px] text-[#1B3830]/75 bg-[#FAF6F0] p-2 rounded-xl italic border border-[#1B3830]/5">
-            &ldquo;{avatarState.status_narrative}&rdquo;
-          </p>
-        )}
-      </div>
+      {/* Personalized AI Avatar Hero Card (Task 3) */}
+      <AyurAvatar
+        thermalAura={avatarState?.thermal_aura || 'balanced'}
+        shortTermMood={avatarState?.short_term_mood || 'balanced'}
+        ojasScore={avatarState?.ojas_score ?? 72}
+        physiqueIndex={avatarState?.long_term_physique_index ?? 0}
+        healthyStreakDays={avatarState?.healthy_streak_days ?? 0}
+        statusNarrative={avatarState?.status_narrative}
+        onRetakeQuiz={() => onNavigate('profile')}
+      />
 
       {/* Real Live Food Scanner (Task 2) */}
       <FoodScanner onScanComplete={(res) => setScanResult(res)} />
