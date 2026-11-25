@@ -48,6 +48,14 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,ico,woff,woff2}'],
+        navigateFallbackDenylist: [
+          /^\/api\//,
+          /^\/ayurscan\/api\//,
+          /^\/images\//,
+          /^\/ayurscan\/images\//,
+          /^\/downloads\//,
+          /^\/ayurscan\/downloads\//
+        ],
         runtimeCaching: [
           {
             urlPattern: ({ url }) =>

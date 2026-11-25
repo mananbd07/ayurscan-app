@@ -114,14 +114,23 @@ export default {
       });
     }
 
+    const hasSubpathPrefix = url.pathname.startsWith(`${SUBPATH_PREFIX}/`);
     let rewrittenUrl = url;
     let rewrittenReq = request;
 
     // Strip /ayurscan prefix cleanly for dual-mode subpath support
-    if (url.pathname.startsWith(`${SUBPATH_PREFIX}/`)) {
-      const strippedPath = url.pathname.slice(SUBPATH_PREFIX.length) || '/';
+    if (hasSubpathPrefix) {
+      let strippedPath = url.pathname.slice(SUBPATH_PREFIX.length) || '/';
+      // Serve root HTML directly instead of /index.html so ASSETS doesn't 307-redirect to Location: /
+      if (strippedPath === '/index.html') {
+        strippedPath = '/';
+      }
       rewrittenUrl = new URL(url.toString());
       rewrittenUrl.pathname = strippedPath;
+      rewrittenReq = new Request(rewrittenUrl.toString(), request);
+    } else if (url.pathname === '/index.html') {
+      rewrittenUrl = new URL(url.toString());
+      rewrittenUrl.pathname = '/';
       rewrittenReq = new Request(rewrittenUrl.toString(), request);
     }
 
@@ -132,15 +141,15 @@ export default {
       return app.fetch(rewrittenReq, env, ctx);
     }
 
-    // Serve static assets with SPA navigation fallback
+    // Serve static assets with SPA navigation fallback & subpath redirect guard
     if (env.ASSETS) {
-      const assetRes = await env.ASSETS.fetch(rewrittenReq);
+      let assetRes = await env.ASSETS.fetch(rewrittenReq);
       if (assetRes.status === 404) {
         const lastSegment = path.split('/').pop() || '';
         const isNavigationRoute = !lastSegment.includes('.');
         if (isNavigationRoute && (rewrittenReq.method === 'GET' || rewrittenReq.method === 'HEAD')) {
-          const indexUrl = new URL('/index.html', rewrittenUrl);
-          return env.ASSETS.fetch(
+          const indexUrl = new URL('/', rewrittenUrl);
+          assetRes = await env.ASSETS.fetch(
             new Request(indexUrl.toString(), {
               method: rewrittenReq.method,
               headers: rewrittenReq.headers
@@ -148,6 +157,30 @@ export default {
           );
         }
       }
+
+      if (hasSubpathPrefix && assetRes.status >= 300 && assetRes.status < 400) {
+        const loc = assetRes.headers.get('location');
+        if (loc && loc.startsWith('/') && !loc.startsWith(SUBPATH_PREFIX)) {
+          const headers = new Headers(assetRes.headers);
+          headers.set('Location', `${SUBPATH_PREFIX}${loc}`);
+          return new Response(assetRes.body, {
+            status: assetRes.status,
+            statusText: assetRes.statusText,
+            headers
+          });
+        }
+      }
+
+      if (path === '/sw.js' || path === '/registerSW.js') {
+        const headers = new Headers(assetRes.headers);
+        headers.set('Cache-Control', 'no-cache, no-store, must-revalidate');
+        return new Response(assetRes.body, {
+          status: assetRes.status,
+          statusText: assetRes.statusText,
+          headers
+        });
+      }
+
       return assetRes;
     }
 
