@@ -36,14 +36,30 @@ export const ScanResultModal: React.FC<ScanResultModalProps> = ({
 }) => {
   const [analysis, setAnalysis] = useState<PlateAnalysisResult>(scanResult.analysis);
   const [items, setItems] = useState<
-    Array<{ food_id: number; name: string; unit: string; quantity: number; calories: number }>
+    Array<{
+      food_id: number;
+      name: string;
+      unit: string;
+      quantity: number;
+      calories: number;
+      protein_g: number;
+      carbs_g: number;
+      fat_g: number;
+      fiber_g: number;
+      virya: string;
+    }>
   >(
     scanResult.analysis.items_breakdown.map((it) => ({
       food_id: it.food_id,
       name: it.name,
       unit: it.unit,
       quantity: it.quantity,
-      calories: it.calories
+      calories: it.calories / Math.max(0.1, it.quantity),
+      protein_g: it.protein_g / Math.max(0.1, it.quantity),
+      carbs_g: it.carbs_g / Math.max(0.1, it.quantity),
+      fat_g: it.fat_g / Math.max(0.1, it.quantity),
+      fiber_g: it.fiber_g / Math.max(0.1, it.quantity),
+      virya: it.virya
     }))
   );
 
@@ -68,6 +84,20 @@ export const ScanResultModal: React.FC<ScanResultModalProps> = ({
 
   const thumbnailSrc = resolveImageUrl(scanResult.image_url);
 
+  const buildPayloadItems = (list: typeof items) =>
+    list.map((it) => ({
+      food_id: it.food_id,
+      quantity: it.quantity,
+      detected_name: it.name,
+      unit_label: it.unit,
+      calories_kcal: it.calories,
+      protein_g: it.protein_g,
+      carbs_g: it.carbs_g,
+      fat_g: it.fat_g,
+      fiber_g: it.fiber_g,
+      virya: it.virya as any
+    }));
+
   const recompute = async (
     newItems: typeof items,
     newCookingStyle: CookingStyle,
@@ -76,7 +106,7 @@ export const ScanResultModal: React.FC<ScanResultModalProps> = ({
     setIsUpdating(true);
     try {
       const res = await analyzePlateRules({
-        items: newItems.map((it) => ({ food_id: it.food_id, quantity: it.quantity })),
+        items: buildPayloadItems(newItems),
         cooking_style: newCookingStyle,
         meal_time: newMealTime
       });
@@ -118,7 +148,12 @@ export const ScanResultModal: React.FC<ScanResultModalProps> = ({
           name: food.name,
           unit: food.default_unit,
           quantity: 1,
-          calories: food.calories_kcal
+          calories: food.calories_kcal,
+          protein_g: food.protein_g,
+          carbs_g: food.carbs_g,
+          fat_g: food.fat_g,
+          fiber_g: food.fiber_g,
+          virya: food.virya
         }
       ];
     }
@@ -144,7 +179,7 @@ export const ScanResultModal: React.FC<ScanResultModalProps> = ({
     setIsLogging(true);
     try {
       const res = await createMeal({
-        items: items.map((it) => ({ food_id: it.food_id, quantity: it.quantity })),
+        items: buildPayloadItems(items),
         cooking_style: cookingStyle,
         meal_type: mealType,
         meal_time: mealTime,
@@ -192,9 +227,11 @@ export const ScanResultModal: React.FC<ScanResultModalProps> = ({
                   : 'Ayurvedic Meal Breakdown'}
               </h3>
               <p className="text-[11px] text-[#F6F1E9]/70">
-                {scanResult.vision_mode === 'live_gemini'
-                  ? 'Live Gemini Vision AI + D1 Dravyaguna'
-                  : 'Smart Ayurvedic Engine'}
+                {scanResult.vision_mode === 'gemini_live'
+                  ? `Live Gemini Vision (${scanResult.vision_model || 'Flash'}) + D1 Dravyaguna`
+                  : scanResult.vision_mode === 'voice_parsed'
+                  ? 'Hinglish Voice Parser + D1 Dravyaguna'
+                  : 'Smart Ayurvedic Fallback Engine'}
               </p>
             </div>
           </div>
@@ -209,8 +246,8 @@ export const ScanResultModal: React.FC<ScanResultModalProps> = ({
 
         {/* Scrollable Content */}
         <div className="p-4 sm:p-5 overflow-y-auto space-y-4">
-          {/* Thumbnail & Demo Banner */}
-          {(thumbnailSrc || scanResult.requires_api_key_for_live_ai) && (
+          {/* Thumbnail & Vision Status / Fallback Banner */}
+          {(thumbnailSrc || scanResult.vision_mode === 'demo_fallback') && (
             <div className="flex flex-col sm:flex-row gap-3 items-stretch">
               {thumbnailSrc && (
                 <div className="w-full sm:w-28 h-28 rounded-2xl overflow-hidden border border-[#E6DFD3] bg-white shrink-0 shadow-xs">
@@ -222,13 +259,19 @@ export const ScanResultModal: React.FC<ScanResultModalProps> = ({
                 </div>
               )}
 
-              {scanResult.requires_api_key_for_live_ai && (
+              {scanResult.vision_mode === 'demo_fallback' && (
                 <div className="flex-1 p-3 rounded-2xl bg-[#FDF6E7] text-[#7D5611] border border-[#B88326]/30 text-xs flex items-start gap-2.5">
                   <Info size={16} className="shrink-0 text-[#B88326] mt-0.5" />
                   <div>
-                    <strong className="font-bold block">Smart Demo Fallback Active</strong>
+                    <strong className="font-bold block">
+                      {scanResult.vision_error_reason
+                        ? 'Live Vision Fallback'
+                        : 'Smart Demo Fallback Active'}
+                    </strong>
                     <span className="text-[11px] leading-relaxed">
-                      Tune any dish below or add <code>GEMINI_API_KEY</code> to unlock live photo AI recognition.
+                      {scanResult.vision_error_reason
+                        ? `Live Vision Fallback: ${scanResult.vision_error_reason}`
+                        : 'No GEMINI_API_KEY configured. Tune any dish below or add your key to unlock live photo recognition.'}
                     </span>
                   </div>
                 </div>

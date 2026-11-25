@@ -1,18 +1,27 @@
 import type { Context } from 'hono';
 import type { Env, FoodRow, IncompatibleRuleRow, PlateAnalysisRequest, FoodItem } from '../types';
 import { parseFoodJsonFields, analyzePlate, type ItemWithFood } from '../lib/ayurveda';
+import { probeGeminiVision } from '../lib/vision';
 
 export async function handleHealth(c: Context<{ Bindings: Env }>) {
   try {
     const result = await c.env.DB.prepare('SELECT count(*) as count FROM foods').first<{ count: number }>();
     const visionConfigured = Boolean(c.env.GEMINI_API_KEY && c.env.GEMINI_API_KEY.trim().length > 0);
-    return c.json({
+    const shouldProbe = c.req.query('probe_vision') === '1';
+
+    const payload: Record<string, unknown> = {
       ok: true,
       service: 'ayurscan-api',
       food_count: result?.count ?? 0,
       vision_ai_configured: visionConfigured,
       timestamp: new Date().toISOString()
-    });
+    };
+
+    if (shouldProbe) {
+      payload.vision_probe = await probeGeminiVision(c.env);
+    }
+
+    return c.json(payload);
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Database error';
     return c.json({ ok: false, error: message }, 500);
@@ -122,6 +131,36 @@ export async function handleAnalyzePlateRules(c: Context<{ Bindings: Env }>) {
       if (food) {
         itemsWithFood.push({
           food,
+          quantity: item.quantity
+        });
+      } else if (item.detected_name || item.calories_kcal !== undefined) {
+        itemsWithFood.push({
+          food: {
+            id: item.food_id,
+            name: item.detected_name || 'Custom Dish',
+            hindi_name: '',
+            slug: `vision-${item.food_id}`,
+            category: 'sabzi',
+            default_unit: item.unit_label || '1 serving',
+            serving_grams: 120,
+            calories_kcal: item.calories_kcal ?? 150,
+            protein_g: item.protein_g ?? 3,
+            carbs_g: item.carbs_g ?? 20,
+            fat_g: item.fat_g ?? 4,
+            fiber_g: item.fiber_g ?? 2.5,
+            virya: item.virya || 'neutral',
+            virya_intensity: 1,
+            vata_effect: item.vata_effect ?? 0,
+            pitta_effect: item.pitta_effect ?? 0,
+            kapha_effect: item.kapha_effect ?? 0,
+            anupana_tip: '',
+            best_time: 'anytime',
+            avoid_at_night: 0,
+            aliases: [],
+            rasa: ['sweet'],
+            guna: ['light'],
+            food_tags: []
+          },
           quantity: item.quantity
         });
       }

@@ -127,8 +127,10 @@ export interface LabelAuditResult {
 
 export interface ScanFoodResponse {
   ok: boolean;
-  vision_mode: 'live_gemini' | 'demo_fallback';
+  vision_mode: 'gemini_live' | 'demo_fallback' | 'voice_parsed';
   requires_api_key_for_live_ai: boolean;
+  vision_error_reason?: string | null;
+  vision_model?: string | null;
   image_key: string | null;
   image_url: string | null;
   scan_mode: ScanMode;

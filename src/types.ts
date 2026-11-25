@@ -66,6 +66,10 @@ export interface PlateInputItem {
   detected_name?: string;
   unit_label?: string;
   calories_kcal?: number;
+  protein_g?: number;
+  carbs_g?: number;
+  fat_g?: number;
+  fiber_g?: number;
   virya?: ViryaType;
   vata_effect?: number;
   pitta_effect?: number;
@@ -142,7 +146,15 @@ export interface VisionDetectedItem {
   quantity: number;
   cooking_style_hint?: 'home' | 'restaurant_ghee';
   estimated_calories_if_unknown?: number;
+  protein_g?: number;
+  carbs_g?: number;
+  fat_g?: number;
+  fiber_g?: number;
   estimated_virya_if_unknown?: ViryaType;
+  vata_effect?: number;
+  pitta_effect?: number;
+  kapha_effect?: number;
+  anupana_tip?: string;
 }
 
 export interface LabelAuditResult {
@@ -155,13 +167,22 @@ export interface LabelAuditResult {
 }
 
 export interface VisionAnalysisResult {
-  vision_mode: 'live_gemini' | 'demo_fallback';
+  vision_mode: 'gemini_live' | 'demo_fallback';
   requires_api_key_for_live_ai: boolean;
+  vision_error_reason?: string;
+  vision_model?: string;
   scan_mode: ScanMode;
   detected_cooking_style?: CookingStyle;
   plate_notes?: string;
   items: VisionDetectedItem[];
   label_audit?: LabelAuditResult;
+}
+
+export interface VisionProbeResult {
+  ok: boolean;
+  model?: string;
+  status?: number;
+  reason?: string;
 }
 
 // Meal Log Types
