@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Mic, MicOff, Sparkles, X, ArrowRight, Volume2 } from 'lucide-react';
 import type { ScanFoodResponse } from '../types';
 import { logVoiceMeal } from '../lib/api';
+import { useToast } from './Toast';
 
 interface VoiceLogModalProps {
   onClose: () => void;
@@ -12,6 +13,7 @@ export const VoiceLogModal: React.FC<VoiceLogModalProps> = ({
   onClose,
   onVoiceScanComplete
 }) => {
+  const toast = useToast();
   const [transcript, setTranscript] = useState<string>('');
   const [isListening, setIsListening] = useState<boolean>(false);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
@@ -100,7 +102,7 @@ export const VoiceLogModal: React.FC<VoiceLogModalProps> = ({
       onClose();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Voice logging failed';
-      alert(`Voice parse failed: ${msg}`);
+      toast.warning(`Voice parse failed: ${msg}`);
     } finally {
       setIsSubmitting(false);
     }
@@ -113,8 +115,14 @@ export const VoiceLogModal: React.FC<VoiceLogModalProps> = ({
   ];
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#17332A]/60 backdrop-blur-xs flex items-end sm:items-center justify-center sm:p-4">
-      <div className="bg-[#F6F1E9] rounded-t-[28px] sm:rounded-[28px] max-w-lg w-full p-5 space-y-4 shadow-2xl border border-[#E6DFD3] animate-fade-slide-up">
+    <div
+      className="fixed inset-0 z-50 bg-[#11201B]/55 backdrop-blur-md flex items-end sm:items-center justify-center sm:p-4"
+      onClick={onClose}
+    >
+      <div
+        className="bg-[#F6F1E9] rounded-t-[28px] sm:rounded-[28px] max-w-lg w-full p-5 space-y-4 shadow-2xl border border-[#E6DFD3] animate-modal-enter"
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Volume2 size={18} className="text-[#C85A28]" />
@@ -123,9 +131,10 @@ export const VoiceLogModal: React.FC<VoiceLogModalProps> = ({
             </h3>
           </div>
           <button
+            type="button"
             onClick={onClose}
             aria-label="Close voice logger"
-            className="w-8 h-8 rounded-full bg-white text-[#5E7467] hover:text-[#17332A] flex items-center justify-center border border-[#E6DFD3]"
+            className="w-8 h-8 rounded-full bg-white text-[#5E7467] hover:text-[#17332A] flex items-center justify-center border border-[#E6DFD3] active:scale-95"
           >
             <X size={15} />
           </button>
@@ -138,6 +147,7 @@ export const VoiceLogModal: React.FC<VoiceLogModalProps> = ({
                 <div className="absolute inset-0 rounded-full bg-[#C85A28] animate-ping opacity-35 scale-125" />
               )}
               <button
+                type="button"
                 onClick={toggleListening}
                 className={`w-16 h-16 rounded-full flex items-center justify-center text-white transition-all shadow-md relative z-10 active:scale-95 ${
                   isListening ? 'bg-[#C85A28]' : 'bg-[#17332A] hover:bg-[#234a3e]'
@@ -189,11 +199,12 @@ export const VoiceLogModal: React.FC<VoiceLogModalProps> = ({
             {sampleChips.map((chip, idx) => (
               <button
                 key={idx}
+                type="button"
                 onClick={() => {
                   setTranscript(chip);
                   handleProcessTranscript(chip);
                 }}
-                className="text-[11px] bg-white hover:bg-[#EDF4F0] text-[#17332A] font-medium px-2.5 py-1.5 rounded-full border border-[#E6DFD3] text-left transition-colors"
+                className="text-[11px] bg-white hover:bg-[#EDF4F0] text-[#17332A] font-medium px-2.5 py-1.5 rounded-full border border-[#E6DFD3] text-left active:scale-[0.98]"
               >
                 &ldquo;{chip}&rdquo;
               </button>
@@ -202,9 +213,10 @@ export const VoiceLogModal: React.FC<VoiceLogModalProps> = ({
         </div>
 
         <button
+          type="button"
           onClick={() => handleProcessTranscript()}
           disabled={isSubmitting || !transcript.trim()}
-          className="w-full py-3.5 bg-[#17332A] hover:bg-[#234a3e] disabled:bg-gray-300 text-[#F6F1E9] font-bold text-xs rounded-full shadow-md flex items-center justify-center gap-2 active:scale-[0.98] transition-all"
+          className="w-full py-3.5 bg-[#17332A] hover:bg-[#234a3e] disabled:bg-gray-300 text-[#F6F1E9] font-bold text-xs rounded-full shadow-md flex items-center justify-center gap-2 active:scale-[0.98]"
         >
           {isSubmitting ? (
             <span>Parsing Hinglish Meal...</span>

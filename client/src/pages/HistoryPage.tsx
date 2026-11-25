@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import {
-  History,
   Share2,
   Trash2,
   AlertTriangle,
@@ -10,10 +9,14 @@ import type { MealLog, UserRecord, AvatarStateRecord } from '../types';
 import { getMeals, deleteMeal, getAuthMe, getTodayDashboard, resolveImageUrl } from '../lib/api';
 import { ShareCardModal } from '../components/ShareCardModal';
 import { DoshaBadge } from '../components/DoshaBadge';
+import { HistoryPageSkeleton } from '../components/Skeletons';
+import { useToast } from '../components/Toast';
 
 export const HistoryPage: React.FC = () => {
+  const toast = useToast();
   const [meals, setMeals] = useState<MealLog[]>([]);
   const [weeklyTrend, setWeeklyTrend] = useState<any[]>([]);
+  const [selectedDayIdx, setSelectedDayIdx] = useState<number | null>(null);
   const [user, setUser] = useState<UserRecord | null>(null);
   const [avatar, setAvatar] = useState<AvatarStateRecord | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
@@ -28,7 +31,12 @@ export const HistoryPage: React.FC = () => {
       ]);
 
       setMeals(mealsRes);
-      if (dashRes?.weekly_trend) setWeeklyTrend(dashRes.weekly_trend);
+      if (dashRes?.weekly_trend) {
+        setWeeklyTrend(dashRes.weekly_trend);
+        if (dashRes.weekly_trend.length > 0) {
+          setSelectedDayIdx(dashRes.weekly_trend.length - 1);
+        }
+      }
       if (authRes) {
         setUser(authRes.user);
         setAvatar(authRes.avatar_state);
@@ -49,13 +57,21 @@ export const HistoryPage: React.FC = () => {
     try {
       await deleteMeal(mealId);
       setMeals((prev) => prev.filter((m) => m.id !== mealId));
+      toast.success('Meal removed from your timeline.');
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Delete failed';
-      alert(`Could not delete meal: ${msg}`);
+      toast.warning(`Could not delete meal: ${msg}`);
     }
   };
 
-  const maxCalories = Math.max(2200, ...weeklyTrend.map((d) => d.calories || 0));
+  const dailyTarget = user?.daily_calorie_target || 2000;
+  const maxCalories = Math.max(dailyTarget + 200, ...weeklyTrend.map((d) => d.calories || 0));
+  const selectedDay =
+    selectedDayIdx !== null && weeklyTrend[selectedDayIdx] ? weeklyTrend[selectedDayIdx] : null;
+  const selectedDayMealCount = selectedDay
+    ? selectedDay.meal_count ??
+      meals.filter((m) => (m.logged_at || '').slice(0, 10) === selectedDay.date).length
+    : 0;
 
   return (
     <div className="space-y-6 pb-28 lg:pb-10 animate-fade-slide-up">
@@ -71,64 +87,145 @@ export const HistoryPage: React.FC = () => {
         </div>
 
         <button
+          type="button"
           onClick={() => setShowShareModal(true)}
-          className="self-start sm:self-auto px-4 py-2 bg-[#17332A] hover:bg-[#234a3e] text-[#F6F1E9] text-xs font-bold rounded-full shadow-sm flex items-center gap-1.5 active:scale-95 transition-all"
+          className="self-start sm:self-auto px-4 py-2 bg-[#17332A] hover:bg-[#234a3e] text-[#F6F1E9] text-xs font-bold rounded-full shadow-sm flex items-center gap-1.5 active:scale-[0.98]"
         >
           <Share2 size={14} className="text-[#C85A28]" />
           <span>Share Vitality Card</span>
         </button>
       </div>
 
-      {/* 7-Day Editorial Bento Chart */}
+      {/* Upgraded Interactive 7-Day SVG Bar Chart */}
       <div className="bg-white rounded-[28px] p-5 border border-[#E6DFD3] shadow-[0_8px_30px_rgb(31,45,38,0.04)] space-y-4">
-        <div className="flex items-center justify-between text-xs">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
           <div>
             <h3 className="font-serif-editorial text-lg font-semibold text-[#17332A]">
               7-Day Calorie &amp; Thermal Trend
             </h3>
             <p className="text-[11px] text-[#5E7467]">
-              Bar color reflects daily Virya balance (Cooling · Balanced · Heating)
+              Tap or hover a day bar to inspect calories, meals, and thermal Virya balance
             </p>
           </div>
-          <span className="text-[11px] font-semibold bg-[#F6F1E9] px-3 py-1 rounded-full border border-[#E6DFD3] text-[#17332A]">
-            Target: {user?.daily_calorie_target || 2000} kcal
+          <span className="self-start sm:self-auto text-[11px] font-semibold bg-[#F6F1E9] px-3 py-1 rounded-full border border-[#E6DFD3] text-[#17332A] tabular-nums">
+            Target: {dailyTarget} kcal
           </span>
         </div>
 
+        {selectedDay && (
+          <div className="bg-[#F6F1E9] border border-[#E6DFD3] rounded-2xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs animate-fade-slide-up">
+            <div className="flex items-center gap-2">
+              <span className="font-bold text-[#17332A]">
+                {selectedDay.day_label} ({selectedDay.date})
+              </span>
+              <span className="text-[11px] text-[#5E7467] tabular-nums">
+                · {selectedDayMealCount} {selectedDayMealCount === 1 ? 'meal' : 'meals'}
+              </span>
+            </div>
+            <div className="flex items-center gap-2 tabular-nums">
+              <strong className="text-[#C85A28]">{selectedDay.calories} kcal</strong>
+              <span
+                className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                  selectedDay.dominant_virya === 'ushna'
+                    ? 'bg-[#FCF0EB] text-[#C85A28]'
+                    : selectedDay.dominant_virya === 'sheeta'
+                    ? 'bg-[#EAF4F6] text-[#1F6E7A]'
+                    : 'bg-[#EDF4F0] text-[#17332A]'
+                }`}
+              >
+                Virya {selectedDay.net_virya > 0 ? `+${selectedDay.net_virya}` : selectedDay.net_virya}
+              </span>
+            </div>
+          </div>
+        )}
+
         {weeklyTrend.length > 0 ? (
-          <div className="pt-2">
-            <div className="grid grid-cols-7 gap-2 sm:gap-4 items-end h-36 px-2">
-              {weeklyTrend.map((item, idx) => {
-                const barHeightPercent = Math.max(
-                  10,
-                  Math.min(100, (item.calories / maxCalories) * 100)
+          <div className="pt-1">
+            <svg viewBox="0 0 560 155" className="w-full h-40 overflow-visible" role="img" aria-label="7-Day Calorie and Thermal Trend">
+              {/* Target Calorie Dashed Reference Line */}
+              {(() => {
+                const targetY = 122 - Math.min(95, (dailyTarget / maxCalories) * 95);
+                return (
+                  <line
+                    x1="12"
+                    y1={targetY}
+                    x2="548"
+                    y2={targetY}
+                    stroke="#B88326"
+                    strokeWidth="1"
+                    strokeDasharray="4 4"
+                    opacity="0.55"
+                  />
                 );
-                const barColor =
+              })()}
+
+              {weeklyTrend.map((item, idx) => {
+                const barH = Math.max(10, Math.min(95, (item.calories / maxCalories) * 95));
+                const colWidth = 560 / 7;
+                const barW = 34;
+                const x = idx * colWidth + (colWidth - barW) / 2;
+                const y = 122 - barH;
+                const isSelected = selectedDayIdx === idx;
+                const fill =
                   item.dominant_virya === 'ushna'
-                    ? 'bg-[#C85A28]'
+                    ? '#C85A28'
                     : item.dominant_virya === 'sheeta'
-                    ? 'bg-[#1F6E7A]'
-                    : 'bg-[#17332A]';
+                    ? '#1F6E7A'
+                    : '#17332A';
 
                 return (
-                  <div key={idx} className="flex flex-col items-center gap-1.5 h-full justify-end">
-                    <span className="text-[10px] font-bold text-[#5E7467]">
-                      {item.calories > 0 ? item.calories : ''}
-                    </span>
-                    <div
-                      className={`w-full max-w-[36px] rounded-t-xl transition-all duration-300 ${barColor}`}
-                      style={{ height: `${barHeightPercent}%` }}
-                      title={`${item.date}: ${item.calories} kcal, Virya: ${item.net_virya}`}
+                  <g
+                    key={idx}
+                    className="cursor-pointer"
+                    onMouseEnter={() => setSelectedDayIdx(idx)}
+                    onClick={() => setSelectedDayIdx(idx)}
+                  >
+                    <rect
+                      x={idx * colWidth + 6}
+                      y={12}
+                      width={colWidth - 12}
+                      height={132}
+                      rx={12}
+                      fill={isSelected ? 'rgba(23, 51, 42, 0.05)' : 'transparent'}
                     />
-                    <span className="text-[11px] font-semibold text-[#17332A]/75">
+                    {item.calories > 0 && (
+                      <text
+                        x={x + barW / 2}
+                        y={Math.max(14, y - 6)}
+                        textAnchor="middle"
+                        className="fill-[#5E7467] text-[10px] font-bold tabular-nums"
+                      >
+                        {item.calories}
+                      </text>
+                    )}
+                    <rect
+                      x={x}
+                      y={y}
+                      width={barW}
+                      height={barH}
+                      rx={9}
+                      fill={fill}
+                      opacity={isSelected ? 1 : 0.78}
+                      stroke={isSelected ? '#17332A' : 'none'}
+                      strokeWidth={isSelected ? 1.5 : 0}
+                      className="transition-all duration-300"
+                    />
+                    <text
+                      x={x + barW / 2}
+                      y={142}
+                      textAnchor="middle"
+                      className={`text-[11px] font-bold ${
+                        isSelected ? 'fill-[#17332A]' : 'fill-[#5E7467]'
+                      }`}
+                    >
                       {item.day_label}
-                    </span>
-                  </div>
+                    </text>
+                  </g>
                 );
               })}
-            </div>
+            </svg>
 
-            <div className="flex items-center justify-center gap-5 text-[11px] font-medium pt-4 mt-3 border-t border-[#E6DFD3]/70 text-[#5E7467]">
+            <div className="flex flex-wrap items-center justify-center gap-4 text-[11px] font-medium pt-3 mt-1 border-t border-[#E6DFD3]/70 text-[#5E7467]">
               <span className="flex items-center gap-1.5">
                 <span className="w-2.5 h-2.5 rounded-full bg-[#C85A28]" />
                 <span>Ushna (Heating)</span>
@@ -145,7 +242,7 @@ export const HistoryPage: React.FC = () => {
           </div>
         ) : (
           <div className="text-center py-8 text-xs text-[#5E7467]">
-            Log your first meal to unlock the 7-day trend chart.
+            Log your first meal to unlock the interactive 7-day trend chart.
           </div>
         )}
       </div>
@@ -153,15 +250,13 @@ export const HistoryPage: React.FC = () => {
       {/* Chronological Timeline Meal Cards */}
       <div className="space-y-3">
         <div className="flex items-center justify-between px-1">
-          <h3 className="font-serif-editorial text-xl font-semibold text-[#17332A]">
+          <h3 className="font-serif-editorial text-xl font-semibold text-[#17332A] tabular-nums">
             Logged Meals ({meals.length})
           </h3>
         </div>
 
         {loading ? (
-          <div className="text-center py-12 text-xs text-[#5E7467]">
-            Loading meal timeline...
-          </div>
+          <HistoryPageSkeleton />
         ) : meals.length === 0 ? (
           <div className="bg-white rounded-[28px] p-10 text-center border border-[#E6DFD3] space-y-2.5 shadow-[0_8px_30px_rgb(31,45,38,0.03)]">
             <div className="w-12 h-12 rounded-full bg-[#F6F1E9] text-[#5E7467] flex items-center justify-center mx-auto">
@@ -188,7 +283,7 @@ export const HistoryPage: React.FC = () => {
               return (
                 <div
                   key={meal.id}
-                  className="bg-white rounded-[24px] p-4 border border-[#E6DFD3] shadow-[0_6px_22px_rgb(31,45,38,0.03)] hover:border-[#17332A]/25 transition-all flex flex-col justify-between space-y-3"
+                  className="bg-white rounded-[24px] p-4 border border-[#E6DFD3] shadow-[0_6px_22px_rgb(31,45,38,0.03)] hover:border-[#17332A]/30 transition-all flex flex-col justify-between space-y-3"
                 >
                   <div className="flex items-start gap-3">
                     {thumbUrl && (
@@ -215,15 +310,17 @@ export const HistoryPage: React.FC = () => {
                               </span>
                             )}
                           </div>
-                          <span className="font-serif-editorial text-xl font-semibold text-[#C85A28] block mt-0.5">
+                          <span className="font-serif-editorial text-xl font-semibold text-[#C85A28] block mt-0.5 tabular-nums">
                             {meal.total_calories} kcal
                           </span>
                         </div>
 
                         <button
+                          type="button"
                           onClick={() => handleDelete(meal.id)}
-                          className="text-[#5E7467] hover:text-[#C85A28] p-1.5 rounded-full hover:bg-[#FCF0EB] transition-colors shrink-0"
+                          className="text-[#5E7467] hover:text-[#C85A28] p-1.5 rounded-full hover:bg-[#FCF0EB] active:scale-90 shrink-0"
                           title="Delete meal"
+                          aria-label="Delete meal"
                         >
                           <Trash2 size={15} />
                         </button>
@@ -237,7 +334,7 @@ export const HistoryPage: React.FC = () => {
                       meal.items.map((it, idx) => (
                         <span
                           key={idx}
-                          className="bg-[#F6F1E9] px-2.5 py-1 rounded-full text-[11px] font-semibold text-[#17332A] border border-[#E6DFD3]/70"
+                          className="bg-[#F6F1E9] px-2.5 py-1 rounded-full text-[11px] font-semibold text-[#17332A] border border-[#E6DFD3]/70 tabular-nums"
                         >
                           {it.detected_name} × {it.quantity}
                         </span>
@@ -249,9 +346,9 @@ export const HistoryPage: React.FC = () => {
 
                   {/* Thermal Pill, Doshas & Viruddha Badges */}
                   <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#E6DFD3]/70 text-[11px]">
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex items-center gap-1.5 flex-wrap">
                       <span
-                        className={`font-semibold px-2.5 py-0.5 rounded-full text-[10px] ${
+                        className={`font-semibold px-2.5 py-0.5 rounded-full text-[10px] tabular-nums ${
                           meal.net_virya_score > 0
                             ? 'bg-[#FCF0EB] text-[#C85A28]'
                             : meal.net_virya_score < 0

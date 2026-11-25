@@ -16,11 +16,13 @@ import { scanFoodImage } from '../lib/api';
 interface FoodScannerProps {
   onScanComplete: (result: ScanFoodResponse) => void;
   onOpenVoice?: () => void;
+  visionConfigured?: boolean;
 }
 
 export const FoodScanner: React.FC<FoodScannerProps> = ({
   onScanComplete,
-  onOpenVoice
+  onOpenVoice,
+  visionConfigured = true
 }) => {
   const [scanMode, setScanMode] = useState<ScanMode>('plate');
   const [cameraOpen, setCameraOpen] = useState<boolean>(false);
@@ -47,14 +49,12 @@ export const FoodScanner: React.FC<FoodScannerProps> = ({
     }
   };
 
-  // Clean up tracks strictly when component unmounts
   useEffect(() => {
     return () => {
       stopTracksOnly();
     };
   }, []);
 
-  // Dedicated stream-to-video attachment effect AFTER <video> is mounted in DOM
   useEffect(() => {
     const videoEl = videoRef.current;
     if (!cameraOpen || !activeStream || !videoEl) return;
@@ -135,7 +135,6 @@ export const FoodScanner: React.FC<FoodScannerProps> = ({
         return;
       }
 
-      // Automatic fallback to universal { video: true } for built-in laptop webcams
       try {
         stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
       } catch (fallbackErr: unknown) {
@@ -145,7 +144,7 @@ export const FoodScanner: React.FC<FoodScannerProps> = ({
         } else if (fbName === 'NotReadableError') {
           setCameraError('Camera is currently used by another app. Close it or upload a photo.');
         } else {
-          setCameraError('No active camera detected. Use Upload Photo or 1-Tap Demo Scan.');
+          setCameraError('No active camera detected. Use Upload Photo or Demo Thali below.');
         }
         return;
       }
@@ -156,7 +155,6 @@ export const FoodScanner: React.FC<FoodScannerProps> = ({
     setActiveStream(stream);
     setCameraOpen(true);
 
-    // Enumerate available video cameras for switching (front/rear or USB webcam)
     try {
       const allDevices = await navigator.mediaDevices.enumerateDevices();
       const cams = allDevices.filter((d) => d.kind === 'videoinput');
@@ -177,20 +175,17 @@ export const FoodScanner: React.FC<FoodScannerProps> = ({
     await startCamera(videoDevices[nextIdx].deviceId);
   };
 
-  // Convert HTMLCanvasElement to JPEG Blob with DataURL fallback
   const canvasToJpegBlob = async (canvas: HTMLCanvasElement): Promise<Blob> => {
     const blob = await new Promise<Blob | null>((resolve) =>
       canvas.toBlob((b) => resolve(b), 'image/jpeg', 0.85)
     );
     if (blob) return blob;
 
-    // Fallback via dataURL
     const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
     const res = await fetch(dataUrl);
     return res.blob();
   };
 
-  // Compress image on canvas (max width 1024px preserving aspect ratio)
   const compressImage = async (
     imageSource: HTMLImageElement | HTMLVideoElement,
     width: number,
@@ -220,7 +215,7 @@ export const FoodScanner: React.FC<FoodScannerProps> = ({
     setScanStatusText(
       scanMode === 'label'
         ? 'Analyzing packaged label & additives...'
-        : 'Analyzing meal...'
+        : 'Decoding meal with Gemini Vision...'
     );
 
     try {
@@ -255,7 +250,7 @@ export const FoodScanner: React.FC<FoodScannerProps> = ({
       await processImageBlob(blob);
     } catch (err) {
       console.error('Frame capture error:', err);
-      setCameraError('Could not capture frame. Try Upload Photo Instead.');
+      setCameraError('Could not capture frame. Try Upload Photo instead.');
     }
   };
 
@@ -287,7 +282,6 @@ export const FoodScanner: React.FC<FoodScannerProps> = ({
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    // Draw stylized luxury brass/steel Indian Thali
     ctx.fillStyle = '#F6F1E9';
     ctx.fillRect(0, 0, 480, 480);
 
@@ -323,28 +317,28 @@ export const FoodScanner: React.FC<FoodScannerProps> = ({
 
   return (
     <div className="space-y-3">
-      {/* Cal AI-Style Dark-Glass Scanner Stage */}
-      <div className="bg-[#12221D] text-[#F6F1E9] rounded-[28px] p-4 sm:p-5 border border-[#254037] shadow-[0_16px_40px_rgb(18,34,29,0.2)] space-y-4">
-        {/* Top Mode Segmented Switcher */}
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex-1 grid grid-cols-2 gap-1 bg-[#0B1713] p-1 rounded-full border border-white/10">
+      {/* Dark-Glass Obsidian-Forest Scanner Stage */}
+      <div className="bg-gradient-to-b from-[#132620] to-[#0D1B17] text-[#F6F1E9] rounded-[28px] p-4 sm:p-5 border border-white/10 ring-1 ring-white/10 shadow-[0_20px_50px_rgba(13,27,23,0.28)] space-y-4">
+        {/* Header Bar: Mode Switcher + Live Vision Status */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div className="flex-1 grid grid-cols-2 gap-1 bg-black/30 backdrop-blur-md p-1 rounded-full border border-white/10">
             <button
               type="button"
               onClick={() => setScanMode('plate')}
-              className={`py-2 px-3 rounded-full text-xs font-semibold transition-all flex items-center justify-center gap-1.5 ${
+              className={`py-2 px-3 rounded-full text-xs font-semibold transition-all flex items-center justify-center gap-1.5 active:scale-[0.98] ${
                 scanMode === 'plate'
                   ? 'bg-[#F6F1E9] text-[#17332A] shadow-sm'
                   : 'text-[#F6F1E9]/65 hover:text-white'
               }`}
             >
               <Eye size={14} />
-              <span>Scan Indian Plate</span>
+              <span>Scan Indian Meal</span>
             </button>
 
             <button
               type="button"
               onClick={() => setScanMode('label')}
-              className={`py-2 px-3 rounded-full text-xs font-semibold transition-all flex items-center justify-center gap-1.5 ${
+              className={`py-2 px-3 rounded-full text-xs font-semibold transition-all flex items-center justify-center gap-1.5 active:scale-[0.98] ${
                 scanMode === 'label'
                   ? 'bg-[#C85A28] text-white shadow-sm'
                   : 'text-[#F6F1E9]/65 hover:text-white'
@@ -355,20 +349,26 @@ export const FoodScanner: React.FC<FoodScannerProps> = ({
             </button>
           </div>
 
-          {cameraOpen && (
-            <button
-              type="button"
-              onClick={stopCamera}
-              title="Close Camera"
-              className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-colors shrink-0"
+          <div className="flex items-center justify-between sm:justify-end gap-2">
+            <span
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold border ${
+                visionConfigured
+                  ? 'bg-emerald-500/15 text-emerald-300 border-emerald-400/30'
+                  : 'bg-amber-500/15 text-amber-200 border-amber-400/30'
+              }`}
             >
-              <X size={16} />
-            </button>
-          )}
+              <span
+                className={`w-1.5 h-1.5 rounded-full ${
+                  visionConfigured ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'
+                }`}
+              />
+              <span>{visionConfigured ? 'Gemini 3.5 Flash Live' : 'Smart Fallback'}</span>
+            </span>
+          </div>
         </div>
 
-        {/* Dark Viewfinder Viewport */}
-        <div className="relative rounded-2xl overflow-hidden bg-[#0A1411] aspect-[4/3] sm:aspect-[16/10] flex items-center justify-center border border-white/10">
+        {/* Viewfinder Viewport */}
+        <div className="relative rounded-2xl overflow-hidden bg-[#08120F] aspect-[4/3] sm:aspect-[16/10] flex items-center justify-center border border-white/10 shadow-inner">
           {cameraOpen ? (
             <>
               <video
@@ -379,70 +379,122 @@ export const FoodScanner: React.FC<FoodScannerProps> = ({
                 className="w-full h-full object-cover"
               />
 
+              {/* Subtle Rule-of-Thirds Grid Overlay */}
+              <div className="absolute inset-0 pointer-events-none opacity-20 z-10">
+                <div className="absolute left-1/3 top-0 bottom-0 w-px bg-white/40" />
+                <div className="absolute left-2/3 top-0 bottom-0 w-px bg-white/40" />
+                <div className="absolute top-1/3 left-0 right-0 h-px bg-white/40" />
+                <div className="absolute top-2/3 left-0 right-0 h-px bg-white/40" />
+              </div>
+
               {/* Shutter Flash Effect */}
               {shutterFlash && (
-                <div className="absolute inset-0 bg-white/80 z-30 pointer-events-none transition-opacity duration-150" />
+                <div className="absolute inset-0 bg-white/85 z-30 pointer-events-none transition-opacity duration-150" />
               )}
 
-              {/* Viewfinder Corner Brackets & Laser Scan Beam */}
+              {/* Golden-Emerald Focus Brackets & Smooth Scan Sweep */}
               <div className="absolute inset-4 pointer-events-none flex flex-col justify-between z-10">
                 <div className="flex justify-between">
-                  <span className="w-6 h-6 border-t-2 border-l-2 border-[#C85A28] rounded-tl-md" />
-                  <span className="w-6 h-6 border-t-2 border-r-2 border-[#C85A28] rounded-tr-md" />
+                  <span className="w-7 h-7 border-t-2 border-l-2 border-emerald-400 rounded-tl-lg shadow-[0_0_8px_rgba(52,211,153,0.4)]" />
+                  <span className="w-7 h-7 border-t-2 border-r-2 border-[#D4AF37] rounded-tr-lg shadow-[0_0_8px_rgba(212,175,55,0.4)]" />
                 </div>
 
-                {/* Animated Laser Scan Beam */}
                 {cameraReady && !isScanning && (
-                  <div className="absolute left-2 right-2 h-0.5 bg-gradient-to-r from-transparent via-[#C85A28] to-transparent shadow-[0_0_12px_#C85A28] animate-scan-beam" />
+                  <div className="absolute left-2 right-2 h-0.5 bg-gradient-to-r from-transparent via-emerald-400 to-transparent shadow-[0_0_16px_#34D399] animate-scan-sweep" />
                 )}
 
                 <div className="flex justify-between">
-                  <span className="w-6 h-6 border-b-2 border-l-2 border-[#C85A28] rounded-bl-md" />
-                  <span className="w-6 h-6 border-b-2 border-r-2 border-[#C85A28] rounded-br-md" />
+                  <span className="w-7 h-7 border-b-2 border-l-2 border-[#D4AF37] rounded-bl-lg shadow-[0_0_8px_rgba(212,175,55,0.4)]" />
+                  <span className="w-7 h-7 border-b-2 border-r-2 border-emerald-400 rounded-br-lg shadow-[0_0_8px_rgba(52,211,153,0.4)]" />
                 </div>
+              </div>
+
+              {/* Top-Right Glass Controls (Switch Camera + Close) */}
+              <div className="absolute top-3 right-3 z-20 flex items-center gap-1.5">
+                {videoDevices.length > 1 && cameraReady && (
+                  <button
+                    type="button"
+                    onClick={switchCamera}
+                    title="Switch Camera"
+                    aria-label="Switch Camera"
+                    className="h-8 px-2.5 rounded-full bg-black/55 backdrop-blur-md text-white text-[11px] font-semibold flex items-center gap-1 border border-white/15 hover:bg-black/75 active:scale-95"
+                  >
+                    <RefreshCw size={12} />
+                    <span>Switch</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={stopCamera}
+                  title="Close Camera"
+                  aria-label="Close Camera"
+                  className="w-8 h-8 rounded-full bg-black/55 backdrop-blur-md text-white flex items-center justify-center border border-white/15 hover:bg-black/80 active:scale-95"
+                >
+                  <X size={15} />
+                </button>
               </div>
 
               {/* Camera Initializing Indicator */}
               {!cameraReady && (
-                <div className="absolute inset-0 bg-[#0A1411]/85 flex flex-col items-center justify-center gap-2 z-20">
-                  <div className="w-7 h-7 border-2 border-[#C85A28] border-t-transparent rounded-full animate-spin" />
-                  <span className="text-xs font-medium text-white/85">Starting camera...</span>
+                <div className="absolute inset-0 bg-[#08120F]/90 flex flex-col items-center justify-center gap-2 z-20">
+                  <div className="w-7 h-7 border-2 border-emerald-400 border-t-transparent rounded-full animate-spin" />
+                  <span className="text-xs font-medium text-white/85">Initializing live lens...</span>
                 </div>
               )}
 
-              {/* Switch Camera Floating Pill */}
-              {videoDevices.length > 1 && cameraReady && (
-                <button
-                  type="button"
-                  onClick={switchCamera}
-                  title="Switch Camera"
-                  className="absolute top-3 right-3 z-20 px-2.5 py-1.5 rounded-full bg-black/55 backdrop-blur-md text-white text-[11px] font-medium flex items-center gap-1.5 border border-white/15 hover:bg-black/75 transition-colors"
-                >
-                  <RefreshCw size={12} />
-                  <span>Switch</span>
-                </button>
+              {/* Tactile Double-Ring Shutter Capture Button inside Bottom Viewport */}
+              {cameraReady && (
+                <div className="absolute bottom-3.5 left-0 right-0 z-20 flex justify-center">
+                  <button
+                    type="button"
+                    onClick={captureFrame}
+                    disabled={isScanning}
+                    aria-label="Capture and analyze meal"
+                    className="group flex items-center gap-2.5 bg-black/45 backdrop-blur-md border border-white/20 pl-2 pr-4 py-1.5 rounded-full hover:bg-black/65 active:scale-95 shadow-lg"
+                  >
+                    <span className="w-10 h-10 rounded-full border-2 border-white flex items-center justify-center p-0.5">
+                      <span className="w-full h-full rounded-full bg-[#C85A28] group-hover:bg-[#df6731] transition-colors" />
+                    </span>
+                    <span className="text-xs font-bold text-white tracking-wide">
+                      Capture Meal
+                    </span>
+                  </button>
+                </div>
               )}
             </>
           ) : (
-            <div className="p-6 text-center space-y-3 relative z-10">
-              <div className="w-16 h-16 rounded-full bg-gradient-to-tr from-[#17332A] to-[#264D40] border border-white/15 mx-auto flex items-center justify-center text-[#F6F1E9] shadow-inner">
+            <div className="p-6 text-center space-y-3.5 relative z-10 w-full">
+              {/* Subtle ambient corner reticles on idle stage */}
+              <div className="absolute inset-4 pointer-events-none opacity-35 flex flex-col justify-between">
+                <div className="flex justify-between">
+                  <span className="w-5 h-5 border-t border-l border-emerald-300 rounded-tl-md" />
+                  <span className="w-5 h-5 border-t border-r border-[#D4AF37] rounded-tr-md" />
+                </div>
+                <div className="flex justify-between">
+                  <span className="w-5 h-5 border-b border-l border-[#D4AF37] rounded-bl-md" />
+                  <span className="w-5 h-5 border-b border-r border-emerald-300 rounded-br-md" />
+                </div>
+              </div>
+
+              <div className="w-16 h-16 rounded-full bg-gradient-to-tr from-[#1A3B30] to-[#295547] border border-white/15 mx-auto flex items-center justify-center text-[#F6F1E9] shadow-[0_0_24px_rgba(52,211,153,0.14)]">
                 <Camera size={28} strokeWidth={1.75} />
               </div>
+
               <div className="space-y-1">
-                <h3 className="font-serif-editorial text-lg font-medium text-[#F6F1E9]">
+                <h3 className="font-serif-editorial text-xl font-medium text-[#F6F1E9]">
                   {scanMode === 'plate'
                     ? 'Frame Your Indian Thali'
                     : 'Inspect Packaged Ingredients'}
                 </h3>
                 <p className="text-xs text-[#F6F1E9]/65 max-w-xs mx-auto leading-relaxed">
                   {scanMode === 'plate'
-                    ? 'Instant AI identification of rotis, dals, sabzis, thermal Virya, and food clashes.'
+                    ? 'Instant recognition of fruits, rotis, dals, sabzis, Virya heat, and food clashes.'
                     : 'Spot palm oil, refined maida, excess sodium, and Sattvic swaps in seconds.'}
                 </p>
               </div>
 
               {cameraError && (
-                <div className="mt-2 p-2.5 rounded-xl bg-amber-950/70 border border-amber-400/30 text-amber-200 text-xs flex flex-col items-center gap-2 max-w-xs mx-auto">
+                <div className="mt-2 p-2.5 rounded-xl bg-amber-950/75 border border-amber-400/30 text-amber-200 text-xs flex flex-col items-center gap-2 max-w-xs mx-auto">
                   <div className="flex items-center gap-1.5">
                     <AlertCircle size={14} className="shrink-0 text-amber-400" />
                     <span className="text-[11px] leading-snug">{cameraError}</span>
@@ -450,7 +502,7 @@ export const FoodScanner: React.FC<FoodScannerProps> = ({
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className="px-3 py-1 bg-amber-500 text-black font-bold text-[11px] rounded-full hover:bg-amber-400 transition-colors"
+                    className="px-3 py-1 bg-amber-500 text-black font-bold text-[11px] rounded-full hover:bg-amber-400 active:scale-95"
                   >
                     Upload Photo Instead
                   </button>
@@ -461,17 +513,17 @@ export const FoodScanner: React.FC<FoodScannerProps> = ({
 
           {/* Scanning Loading Overlay */}
           {isScanning && (
-            <div className="absolute inset-0 bg-[#12221D]/90 backdrop-blur-sm flex flex-col items-center justify-center p-4 text-center z-30">
-              <div className="w-10 h-10 border-2 border-[#C85A28] border-t-transparent rounded-full animate-spin mb-3" />
+            <div className="absolute inset-0 bg-[#0D1B17]/92 backdrop-blur-sm flex flex-col items-center justify-center p-4 text-center z-30">
+              <div className="w-10 h-10 border-2 border-emerald-400 border-t-transparent rounded-full animate-spin mb-3" />
               <p className="text-sm font-semibold text-white">{scanStatusText}</p>
               <p className="text-[11px] text-white/65 mt-1">
-                Computing ICMR-NIN calories &amp; Ayurvedic Dravyaguna...
+                Computing ICMR-NIN macros &amp; Ayurvedic Dravyaguna...
               </p>
             </div>
           )}
         </div>
 
-        {/* Tactile Primary Shutter / Open Camera Action */}
+        {/* Primary Action Bar */}
         <div className="flex items-center justify-center">
           {cameraOpen ? (
             <button
@@ -496,20 +548,20 @@ export const FoodScanner: React.FC<FoodScannerProps> = ({
               disabled={isScanning}
               className="w-full py-3.5 px-5 bg-[#F6F1E9] hover:bg-white text-[#17332A] font-bold text-sm rounded-full shadow-md flex items-center justify-center gap-2 active:scale-[0.98] transition-all"
             >
-              <Camera size={18} />
-              <span>Open Live Camera</span>
+              <Camera size={18} className="text-[#C85A28]" />
+              <span>Open Camera Scanner</span>
             </button>
           )}
         </div>
       </div>
 
-      {/* Sleek Secondary Pills Directly Underneath */}
+      {/* Quick Action Pills Directly Below */}
       <div className="grid grid-cols-3 gap-2">
         <button
           type="button"
           onClick={() => fileInputRef.current?.click()}
           disabled={isScanning}
-          className="py-2.5 px-3 bg-white hover:bg-[#FAF7F2] text-[#17332A] border border-[#E6DFD3] rounded-2xl text-xs font-semibold flex items-center justify-center gap-1.5 shadow-[0_4px_14px_rgb(23,51,42,0.03)] active:scale-[0.98] transition-all"
+          className="py-2.5 px-3 bg-white hover:bg-[#FAF7F2] text-[#17332A] border border-[#E6DFD3] rounded-2xl text-xs font-semibold flex items-center justify-center gap-1.5 shadow-[0_4px_14px_rgb(23,51,42,0.03)] active:scale-[0.98]"
         >
           <Upload size={14} className="text-[#5E7467]" />
           <span className="truncate">Upload Photo</span>
@@ -520,10 +572,10 @@ export const FoodScanner: React.FC<FoodScannerProps> = ({
             type="button"
             onClick={onOpenVoice}
             disabled={isScanning}
-            className="py-2.5 px-3 bg-white hover:bg-[#FAF7F2] text-[#17332A] border border-[#E6DFD3] rounded-2xl text-xs font-semibold flex items-center justify-center gap-1.5 shadow-[0_4px_14px_rgb(23,51,42,0.03)] active:scale-[0.98] transition-all"
+            className="py-2.5 px-3 bg-white hover:bg-[#FAF7F2] text-[#17332A] border border-[#E6DFD3] rounded-2xl text-xs font-semibold flex items-center justify-center gap-1.5 shadow-[0_4px_14px_rgb(23,51,42,0.03)] active:scale-[0.98]"
           >
             <Mic size={14} className="text-[#C85A28]" />
-            <span className="truncate">Speak Meal</span>
+            <span className="truncate">Hinglish Voice</span>
           </button>
         )}
 
@@ -531,12 +583,12 @@ export const FoodScanner: React.FC<FoodScannerProps> = ({
           type="button"
           onClick={handleQuickSampleScan}
           disabled={isScanning}
-          className={`py-2.5 px-3 bg-white hover:bg-[#FDF5F0] text-[#C85A28] border border-[#E6DFD3] rounded-2xl text-xs font-semibold flex items-center justify-center gap-1.5 shadow-[0_4px_14px_rgb(23,51,42,0.03)] active:scale-[0.98] transition-all ${
+          className={`py-2.5 px-3 bg-white hover:bg-[#FDF5F0] text-[#C85A28] border border-[#E6DFD3] rounded-2xl text-xs font-semibold flex items-center justify-center gap-1.5 shadow-[0_4px_14px_rgb(23,51,42,0.03)] active:scale-[0.98] ${
             !onOpenVoice ? 'col-span-2' : ''
           }`}
         >
           <Sparkles size={14} />
-          <span className="truncate">1-Tap Demo</span>
+          <span className="truncate">Demo Thali</span>
         </button>
       </div>
 

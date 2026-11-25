@@ -20,6 +20,7 @@ import type {
   FoodItem
 } from '../types';
 import { analyzePlateRules, createMeal, resolveImageUrl } from '../lib/api';
+import { useToast } from './Toast';
 
 interface ScanResultModalProps {
   scanResult: ScanFoodResponse;
@@ -34,6 +35,7 @@ export const ScanResultModal: React.FC<ScanResultModalProps> = ({
   onClose,
   onMealLogged
 }) => {
+  const toast = useToast();
   const [analysis, setAnalysis] = useState<PlateAnalysisResult>(scanResult.analysis);
   const [items, setItems] = useState<
     Array<{
@@ -113,6 +115,7 @@ export const ScanResultModal: React.FC<ScanResultModalProps> = ({
       setAnalysis(res);
     } catch (err) {
       console.warn('Re-score failed:', err);
+      toast.warning('Could not recalculate meal score.');
     } finally {
       setIsUpdating(false);
     }
@@ -191,7 +194,7 @@ export const ScanResultModal: React.FC<ScanResultModalProps> = ({
       onClose();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Failed to log meal';
-      alert(`Log meal failed: ${msg}`);
+      toast.warning(`Could not log meal: ${msg}`);
     } finally {
       setIsLogging(false);
     }
@@ -207,38 +210,67 @@ export const ScanResultModal: React.FC<ScanResultModalProps> = ({
         .slice(0, 8)
     : [];
 
-  // Map net_virya_score (-6 .. +6) to 0..100% along Sheeta <-> Ushna gradient
   const viryaBarPercent = Math.max(
     6,
     Math.min(94, 50 + (analysis.net_virya_score / 6) * 44)
   );
 
+  const visionStatusBadge =
+    scanResult.vision_mode === 'gemini_live'
+      ? {
+          cls: 'bg-emerald-500/20 text-emerald-200 border-emerald-400/35',
+          dot: 'bg-emerald-400',
+          label: `Live ${scanResult.vision_model || 'Gemini Flash'}`
+        }
+      : scanResult.vision_mode === 'voice_parsed'
+      ? {
+          cls: 'bg-teal-500/20 text-teal-200 border-teal-400/35',
+          dot: 'bg-teal-400',
+          label: 'Hinglish Voice AI'
+        }
+      : {
+          cls: 'bg-amber-500/20 text-amber-200 border-amber-400/35',
+          dot: 'bg-amber-400',
+          label: 'Fallback Mode'
+        };
+
   return (
-    <div className="fixed inset-0 z-50 bg-[#17332A]/60 backdrop-blur-xs flex items-end sm:items-center justify-center sm:p-4">
-      <div className="bg-[#F6F1E9] rounded-t-[28px] sm:rounded-[28px] max-w-2xl w-full max-h-[92vh] flex flex-col overflow-hidden shadow-2xl border border-[#E6DFD3] animate-fade-slide-up">
-        {/* Header */}
-        <div className="px-5 py-4 bg-[#17332A] text-[#F6F1E9] flex items-center justify-between shrink-0">
-          <div className="flex items-center gap-2.5">
-            <Sparkles size={18} className="text-[#C85A28]" />
-            <div>
-              <h3 className="font-serif-editorial font-semibold text-base leading-tight">
-                {scanResult.scan_mode === 'label'
-                  ? 'Packaged Label Audit'
-                  : 'Ayurvedic Meal Breakdown'}
-              </h3>
-              <p className="text-[11px] text-[#F6F1E9]/70">
-                {scanResult.vision_mode === 'gemini_live'
-                  ? `Live Gemini Vision (${scanResult.vision_model || 'Flash'}) + D1 Dravyaguna`
-                  : scanResult.vision_mode === 'voice_parsed'
-                  ? 'Hinglish Voice Parser + D1 Dravyaguna'
-                  : 'Smart Ayurvedic Fallback Engine'}
+    <div
+      className="fixed inset-0 z-50 bg-[#11201B]/55 backdrop-blur-md flex items-end sm:items-center justify-center sm:p-4"
+      onClick={onClose}
+    >
+      <div
+        className="bg-[#F6F1E9] rounded-t-[28px] sm:rounded-[28px] max-w-2xl w-full max-h-[92vh] flex flex-col overflow-hidden shadow-2xl border border-[#E6DFD3] animate-modal-enter"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Sticky Dark-Forest Editorial Header */}
+        <div className="sticky top-0 z-20 px-5 py-4 bg-gradient-to-r from-[#17332A] to-[#11261F] text-[#F6F1E9] flex items-center justify-between gap-2 shrink-0 border-b border-white/10">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <Sparkles size={18} className="text-[#C85A28] shrink-0" />
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h3 className="font-serif-editorial font-semibold text-base leading-tight">
+                  {scanResult.scan_mode === 'label'
+                    ? 'Packaged Label Audit'
+                    : 'Ayurvedic Meal Breakdown'}
+                </h3>
+                <span
+                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border ${visionStatusBadge.cls}`}
+                >
+                  <span className={`w-1.5 h-1.5 rounded-full ${visionStatusBadge.dot}`} />
+                  <span>{visionStatusBadge.label}</span>
+                </span>
+              </div>
+              <p className="text-[11px] text-[#F6F1E9]/70 truncate mt-0.5">
+                {scanResult.plate_notes || 'ICMR-NIN Nutrition · Classical Dravyaguna'}
               </p>
             </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-colors"
+            className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white active:scale-95 shrink-0"
           >
             <X size={16} />
           </button>
@@ -246,7 +278,6 @@ export const ScanResultModal: React.FC<ScanResultModalProps> = ({
 
         {/* Scrollable Content */}
         <div className="p-4 sm:p-5 overflow-y-auto space-y-4">
-          {/* Thumbnail & Vision Status / Fallback Banner */}
           {(thumbnailSrc || scanResult.vision_mode === 'demo_fallback') && (
             <div className="flex flex-col sm:flex-row gap-3 items-stretch">
               {thumbnailSrc && (
@@ -260,7 +291,7 @@ export const ScanResultModal: React.FC<ScanResultModalProps> = ({
               )}
 
               {scanResult.vision_mode === 'demo_fallback' && (
-                <div className="flex-1 p-3 rounded-2xl bg-[#FDF6E7] text-[#7D5611] border border-[#B88326]/30 text-xs flex items-start gap-2.5">
+                <div className="flex-1 p-3.5 rounded-2xl bg-[#FDF6E7] text-[#7D5611] border border-[#B88326]/35 text-xs flex items-start gap-2.5">
                   <Info size={16} className="shrink-0 text-[#B88326] mt-0.5" />
                   <div>
                     <strong className="font-bold block">
@@ -271,7 +302,7 @@ export const ScanResultModal: React.FC<ScanResultModalProps> = ({
                     <span className="text-[11px] leading-relaxed">
                       {scanResult.vision_error_reason
                         ? `Live Vision Fallback: ${scanResult.vision_error_reason}`
-                        : 'No GEMINI_API_KEY configured. Tune any dish below or add your key to unlock live photo recognition.'}
+                        : 'Tune any dish below or upload a photo when live Vision is connected.'}
                     </span>
                   </div>
                 </div>
@@ -307,7 +338,7 @@ export const ScanResultModal: React.FC<ScanResultModalProps> = ({
 
                 <div className="text-xs text-[#5E7467]">
                   Calories per serving:{' '}
-                  <strong className="text-[#C85A28] text-sm">
+                  <strong className="text-[#C85A28] text-sm tabular-nums">
                     ~{scanResult.label_audit.calories_per_serving} kcal
                   </strong>
                 </div>
@@ -320,7 +351,7 @@ export const ScanResultModal: React.FC<ScanResultModalProps> = ({
                     {scanResult.label_audit.red_flags.map((flag, idx) => (
                       <li
                         key={idx}
-                        className="bg-[#FCF0EB] text-[#8F3D19] p-2.5 rounded-xl border border-[#C85A28]/20 text-xs flex items-start gap-2"
+                        className="bg-[#FCF0EB] text-[#8F3D19] p-2.5 rounded-xl border border-[#C85A28]/25 text-xs flex items-start gap-2"
                       >
                         <span className="font-bold">•</span>
                         <span>{flag}</span>
@@ -331,7 +362,7 @@ export const ScanResultModal: React.FC<ScanResultModalProps> = ({
 
                 <div className="bg-[#F6F1E9] p-3.5 rounded-2xl border border-[#E6DFD3] space-y-1 text-xs">
                   <strong className="text-[#17332A] block">Ayurvedic Verdict</strong>
-                  <p className="text-[#17332A]/80 leading-relaxed">
+                  <p className="text-[#17332A]/85 leading-relaxed">
                     {scanResult.label_audit.ayurvedic_verdict}
                   </p>
                 </div>
@@ -347,8 +378,9 @@ export const ScanResultModal: React.FC<ScanResultModalProps> = ({
               </div>
 
               <button
+                type="button"
                 onClick={onClose}
-                className="w-full py-3.5 bg-[#17332A] text-[#F6F1E9] font-bold text-xs rounded-full shadow-md"
+                className="w-full py-3.5 bg-[#17332A] text-[#F6F1E9] font-bold text-xs rounded-full shadow-md active:scale-[0.98]"
               >
                 Close Audit
               </button>
@@ -358,7 +390,7 @@ export const ScanResultModal: React.FC<ScanResultModalProps> = ({
           {/* PLATE / VOICE MODE */}
           {scanResult.scan_mode !== 'label' && (
             <div className="space-y-4">
-              {/* Calories & Macro Bento Card */}
+              {/* Calories & 4-Card Macro Grid */}
               <div className="bg-white p-4 rounded-[24px] border border-[#E6DFD3] shadow-xs space-y-3">
                 <div className="flex items-center justify-between">
                   <div>
@@ -366,7 +398,7 @@ export const ScanResultModal: React.FC<ScanResultModalProps> = ({
                       Energy &amp; Macros
                     </span>
                     <div className="flex items-baseline gap-1.5">
-                      <span className="font-serif-editorial text-3xl font-semibold text-[#17332A]">
+                      <span className="font-serif-editorial text-3xl font-semibold text-[#17332A] tabular-nums">
                         {analysis.total_calories}
                       </span>
                       <span className="text-xs font-semibold text-[#C85A28]">kcal</span>
@@ -380,35 +412,34 @@ export const ScanResultModal: React.FC<ScanResultModalProps> = ({
                 </div>
 
                 <div className="grid grid-cols-4 gap-2 pt-2 border-t border-[#E6DFD3]/70 text-center">
-                  <div className="bg-[#F6F1E9] p-2 rounded-xl">
-                    <span className="block text-[10px] text-[#5E7467] font-medium">Protein</span>
-                    <strong className="text-xs text-[#17332A]">{analysis.total_protein_g}g</strong>
+                  <div className="bg-[#F6F1E9] p-2.5 rounded-xl border border-[#E6DFD3]/60">
+                    <span className="block text-[10px] text-[#5E7467] font-semibold">Protein</span>
+                    <strong className="text-xs text-[#17332A] tabular-nums">{analysis.total_protein_g}g</strong>
                   </div>
-                  <div className="bg-[#F6F1E9] p-2 rounded-xl">
-                    <span className="block text-[10px] text-[#5E7467] font-medium">Carbs</span>
-                    <strong className="text-xs text-[#17332A]">{analysis.total_carbs_g}g</strong>
+                  <div className="bg-[#F6F1E9] p-2.5 rounded-xl border border-[#E6DFD3]/60">
+                    <span className="block text-[10px] text-[#5E7467] font-semibold">Carbs</span>
+                    <strong className="text-xs text-[#17332A] tabular-nums">{analysis.total_carbs_g}g</strong>
                   </div>
-                  <div className="bg-[#F6F1E9] p-2 rounded-xl">
-                    <span className="block text-[10px] text-[#5E7467] font-medium">Fat</span>
-                    <strong className="text-xs text-[#17332A]">{analysis.total_fat_g}g</strong>
+                  <div className="bg-[#F6F1E9] p-2.5 rounded-xl border border-[#E6DFD3]/60">
+                    <span className="block text-[10px] text-[#5E7467] font-semibold">Fat</span>
+                    <strong className="text-xs text-[#17332A] tabular-nums">{analysis.total_fat_g}g</strong>
                   </div>
-                  <div className="bg-[#F6F1E9] p-2 rounded-xl">
-                    <span className="block text-[10px] text-[#5E7467] font-medium">Fiber</span>
-                    <strong className="text-xs text-[#17332A]">{analysis.total_fiber_g}g</strong>
+                  <div className="bg-[#F6F1E9] p-2.5 rounded-xl border border-[#E6DFD3]/60">
+                    <span className="block text-[10px] text-[#5E7467] font-semibold">Fiber</span>
+                    <strong className="text-xs text-[#17332A] tabular-nums">{analysis.total_fiber_g}g</strong>
                   </div>
                 </div>
               </div>
 
-              {/* Virya Thermal Spectrum + Doshas Bento Row */}
+              {/* Virya Thermal Spectrum + Distinct Dosha Impact Cards */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {/* Sleek Sheeta <-> Ushna Spectrum Bar */}
-                <div className="bg-white p-4 rounded-[24px] border border-[#E6DFD3] shadow-xs space-y-2.5">
+                <div className="bg-white p-4 rounded-[24px] border border-[#E6DFD3] shadow-xs space-y-2.5 flex flex-col justify-between">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-1.5 text-xs font-bold text-[#17332A]">
                       <Flame size={15} className="text-[#C85A28]" />
                       <span>Thermal Virya</span>
                     </div>
-                    <span className="text-xs font-bold text-[#17332A]">
+                    <span className="text-xs font-bold text-[#17332A] tabular-nums px-2 py-0.5 rounded-full bg-[#F6F1E9]">
                       {analysis.net_virya_score > 0
                         ? `+${analysis.net_virya_score}`
                         : analysis.net_virya_score}
@@ -419,8 +450,8 @@ export const ScanResultModal: React.FC<ScanResultModalProps> = ({
                     {analysis.virya_classification}
                   </p>
 
-                  <div className="space-y-1">
-                    <div className="relative h-2.5 rounded-full bg-gradient-to-r from-[#1F6E7A] via-[#E6DFD3] to-[#C85A28]">
+                  <div className="space-y-1.5">
+                    <div className="relative h-2.5 rounded-full bg-gradient-to-r from-[#1F6E7A] via-[#2F5D50] to-[#C85A28]">
                       <span
                         className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-4 h-4 rounded-full bg-white border-2 border-[#17332A] shadow-sm transition-all duration-300"
                         style={{ left: `${viryaBarPercent}%` }}
@@ -434,27 +465,32 @@ export const ScanResultModal: React.FC<ScanResultModalProps> = ({
                   </div>
                 </div>
 
-                {/* Dosha Impact Pills */}
+                {/* Distinct Vata / Pitta / Kapha Cards */}
                 <div className="bg-white p-4 rounded-[24px] border border-[#E6DFD3] shadow-xs space-y-2">
                   <span className="text-xs font-bold text-[#17332A] block">Dosha Impact</span>
-                  <div className="space-y-1.5 text-xs">
-                    {(['vata', 'pitta', 'kapha'] as const).map((d) => {
-                      const info = analysis.dosha_impact[d];
+                  <div className="grid grid-cols-3 gap-2">
+                    {([
+                      { key: 'vata', label: 'Vata', element: 'Air' },
+                      { key: 'pitta', label: 'Pitta', element: 'Fire' },
+                      { key: 'kapha', label: 'Kapha', element: 'Earth' }
+                    ] as const).map((item) => {
+                      const info = analysis.dosha_impact[item.key];
+                      const tone =
+                        info.direction === 'pacifying'
+                          ? 'bg-[#EDF4F0] border-[#2F5D50]/25 text-[#17332A]'
+                          : info.direction === 'aggravating'
+                          ? 'bg-[#FCF0EB] border-[#C85A28]/30 text-[#C85A28]'
+                          : 'bg-[#F6F1E9] border-[#E6DFD3] text-[#5E7467]';
                       return (
                         <div
-                          key={d}
-                          className="flex items-center justify-between bg-[#F6F1E9] px-2.5 py-1.5 rounded-xl"
+                          key={item.key}
+                          className={`rounded-2xl p-2 border text-center flex flex-col justify-between gap-1 ${tone}`}
                         >
-                          <span className="font-semibold capitalize text-[#17332A]">{d}</span>
-                          <span
-                            className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${
-                              info.direction === 'pacifying'
-                                ? 'bg-[#EDF4F0] text-[#17332A]'
-                                : info.direction === 'aggravating'
-                                ? 'bg-[#FCF0EB] text-[#C85A28]'
-                                : 'bg-white text-[#5E7467]'
-                            }`}
-                          >
+                          <div>
+                            <span className="block text-[11px] font-bold">{item.label}</span>
+                            <span className="block text-[9px] opacity-75">{item.element}</span>
+                          </div>
+                          <span className="text-[10px] font-bold leading-tight">
                             {info.label}
                           </span>
                         </div>
@@ -464,7 +500,7 @@ export const ScanResultModal: React.FC<ScanResultModalProps> = ({
                 </div>
               </div>
 
-              {/* Viruddha Ahara Alert Banner */}
+              {/* High-Contrast Viruddha Ahara Alert Callout */}
               {analysis.viruddha_alerts.length > 0 ? (
                 <div className="space-y-2">
                   <div className="flex items-center gap-1.5 text-xs font-bold text-[#C85A28]">
@@ -474,13 +510,13 @@ export const ScanResultModal: React.FC<ScanResultModalProps> = ({
                   {analysis.viruddha_alerts.map((alert) => (
                     <div
                       key={alert.rule_code}
-                      className="bg-[#FCF0EB] border border-[#C85A28]/35 rounded-2xl p-3.5 text-xs space-y-1.5"
+                      className="bg-[#FCF0EB] border-2 border-[#C85A28]/45 rounded-2xl p-3.5 text-xs space-y-1.5 shadow-xs"
                     >
-                      <strong className="text-[#9E4218] block font-bold">{alert.title}</strong>
-                      <p className="text-[11px] text-[#17332A]/85 leading-relaxed">
+                      <strong className="text-[#8F350F] block font-bold">{alert.title}</strong>
+                      <p className="text-[11px] text-[#17332A]/90 leading-relaxed">
                         {alert.explanation}
                       </p>
-                      <div className="bg-white/90 p-2 rounded-xl text-[11px] text-[#17332A] font-medium border border-[#C85A28]/20">
+                      <div className="bg-white p-2.5 rounded-xl text-[11px] text-[#17332A] font-medium border border-[#C85A28]/25">
                         ✦ <strong>Remedy:</strong> {alert.remedy}
                       </div>
                     </div>
@@ -488,7 +524,7 @@ export const ScanResultModal: React.FC<ScanResultModalProps> = ({
                 </div>
               ) : (
                 <div className="bg-[#EDF4F0] border border-[#5E7467]/30 rounded-2xl p-3 text-xs flex items-center gap-2 text-[#17332A]">
-                  <CheckCircle2 size={16} className="text-[#17332A] shrink-0" />
+                  <CheckCircle2 size={16} className="text-[#2F5D50] shrink-0" />
                   <span>Zero Viruddha Ahara food incompatibilities detected.</span>
                 </div>
               )}
@@ -500,8 +536,9 @@ export const ScanResultModal: React.FC<ScanResultModalProps> = ({
                     1-Tap Portion &amp; Ghee Tuner
                   </h4>
                   <button
+                    type="button"
                     onClick={() => setShowAddDish(!showAddDish)}
-                    className="text-xs font-semibold text-[#C85A28] hover:underline flex items-center gap-1"
+                    className="text-xs font-semibold text-[#C85A28] hover:underline flex items-center gap-1 active:scale-95"
                   >
                     <Plus size={14} />
                     <span>Add Missing Dish</span>
@@ -512,7 +549,7 @@ export const ScanResultModal: React.FC<ScanResultModalProps> = ({
                   <div className="p-2.5 bg-[#F6F1E9] rounded-2xl border border-[#E6DFD3] space-y-2 text-xs">
                     <input
                       type="text"
-                      placeholder="Search dish (e.g. Aloo Paratha, Dal, Chaas)..."
+                      placeholder="Search dish (e.g. Aloo Paratha, Dal, Kiwi)..."
                       value={dishSearch}
                       onChange={(e) => setDishSearch(e.target.value)}
                       className="w-full p-2 bg-white rounded-xl border border-[#E6DFD3] text-xs text-[#17332A] focus:outline-none focus:border-[#17332A]"
@@ -529,7 +566,7 @@ export const ScanResultModal: React.FC<ScanResultModalProps> = ({
                               {f.name}{' '}
                               <span className="text-[#5E7467] font-normal">({f.hindi_name})</span>
                             </span>
-                            <span className="text-[11px] font-bold text-[#C85A28]">
+                            <span className="text-[11px] font-bold text-[#C85A28] tabular-nums">
                               +{f.calories_kcal} kcal
                             </span>
                           </div>
@@ -551,17 +588,19 @@ export const ScanResultModal: React.FC<ScanResultModalProps> = ({
                       </div>
                       <div className="flex items-center gap-1.5 shrink-0 bg-white p-1 rounded-full border border-[#E6DFD3]">
                         <button
+                          type="button"
                           onClick={() => updateQuantity(it.food_id, -0.5)}
-                          className="w-6 h-6 bg-[#F6F1E9] hover:bg-[#E6DFD3] text-[#17332A] rounded-full flex items-center justify-center font-bold transition-colors"
+                          className="w-6 h-6 bg-[#F6F1E9] hover:bg-[#E6DFD3] text-[#17332A] rounded-full flex items-center justify-center font-bold active:scale-90"
                         >
                           <Minus size={12} />
                         </button>
-                        <span className="w-7 text-center font-bold text-xs text-[#17332A]">
+                        <span className="w-7 text-center font-bold text-xs text-[#17332A] tabular-nums">
                           {it.quantity}
                         </span>
                         <button
+                          type="button"
                           onClick={() => updateQuantity(it.food_id, 0.5)}
-                          className="w-6 h-6 bg-[#17332A] hover:bg-[#234a3e] text-white rounded-full flex items-center justify-center font-bold transition-colors"
+                          className="w-6 h-6 bg-[#17332A] hover:bg-[#234a3e] text-white rounded-full flex items-center justify-center font-bold active:scale-90"
                         >
                           <Plus size={12} />
                         </button>
@@ -577,8 +616,9 @@ export const ScanResultModal: React.FC<ScanResultModalProps> = ({
                     </label>
                     <div className="grid grid-cols-2 gap-1 bg-[#F6F1E9] p-1 rounded-full border border-[#E6DFD3] text-[11px]">
                       <button
+                        type="button"
                         onClick={() => handleCookingStyleChange('home')}
-                        className={`py-1.5 rounded-full font-semibold transition-all ${
+                        className={`py-1.5 rounded-full font-semibold transition-all active:scale-[0.98] ${
                           cookingStyle === 'home'
                             ? 'bg-[#17332A] text-white shadow-xs'
                             : 'text-[#5E7467]'
@@ -587,8 +627,9 @@ export const ScanResultModal: React.FC<ScanResultModalProps> = ({
                         Home Cooked
                       </button>
                       <button
+                        type="button"
                         onClick={() => handleCookingStyleChange('restaurant_ghee')}
-                        className={`py-1.5 rounded-full font-semibold transition-all ${
+                        className={`py-1.5 rounded-full font-semibold transition-all active:scale-[0.98] ${
                           cookingStyle === 'restaurant_ghee'
                             ? 'bg-[#C85A28] text-white shadow-xs'
                             : 'text-[#5E7467]'
@@ -617,18 +658,18 @@ export const ScanResultModal: React.FC<ScanResultModalProps> = ({
                 </div>
               </div>
 
-              {/* Anupana Remedy Card */}
+              {/* Warm Sandalwood Anupana Kitchen Remedy Card */}
               {analysis.anupana_remedies.length > 0 && (
-                <div className="bg-white p-4 rounded-[24px] border border-[#E6DFD3] shadow-xs space-y-2">
+                <div className="bg-[#FAF5EB] p-4 rounded-[24px] border border-[#E6DFD3] shadow-xs space-y-2">
                   <span className="text-xs font-bold text-[#17332A] flex items-center gap-1.5">
                     <Sparkles size={14} className="text-[#B88326]" />
-                    <span>Balance This Meal (Anupana)</span>
+                    <span>Indian Kitchen Anupana Remedy</span>
                   </span>
-                  <ul className="space-y-1.5 text-xs text-[#17332A]/85">
+                  <ul className="space-y-1.5 text-xs text-[#17332A]/90">
                     {analysis.anupana_remedies.map((tip, idx) => (
                       <li
                         key={idx}
-                        className="flex items-start gap-2 bg-[#F6F1E9] p-2.5 rounded-xl"
+                        className="flex items-start gap-2 bg-white/85 p-2.5 rounded-xl border border-[#E6DFD3]/70"
                       >
                         <span className="font-bold text-[#C85A28]">✦</span>
                         <span className="leading-snug">{tip}</span>
@@ -640,9 +681,10 @@ export const ScanResultModal: React.FC<ScanResultModalProps> = ({
 
               {/* Log Meal CTA */}
               <button
+                type="button"
                 onClick={handleLogMeal}
                 disabled={isLogging || items.length === 0}
-                className="w-full py-3.5 bg-[#17332A] hover:bg-[#22493c] disabled:bg-gray-400 text-[#F6F1E9] font-bold text-sm rounded-full shadow-lg flex items-center justify-center gap-2 active:scale-[0.98] transition-all"
+                className="w-full py-3.5 bg-[#17332A] hover:bg-[#22493c] disabled:bg-gray-400 text-[#F6F1E9] font-bold text-sm rounded-full shadow-lg flex items-center justify-center gap-2 active:scale-[0.98]"
               >
                 {isLogging ? (
                   <>

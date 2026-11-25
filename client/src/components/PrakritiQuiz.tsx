@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Sparkles, ArrowRight, CheckCircle2, RotateCcw, X } from 'lucide-react';
 import type { AuthMeResponse } from '../types';
 import { submitPrakritiQuiz } from '../lib/api';
+import { useToast } from './Toast';
 
 interface PrakritiQuizProps {
   onClose: () => void;
@@ -84,6 +85,7 @@ const QUESTIONS = [
 ];
 
 export const PrakritiQuiz: React.FC<PrakritiQuizProps> = ({ onClose, onQuizComplete }) => {
+  const toast = useToast();
   const [currentStep, setCurrentStep] = useState<number>(0);
   const [answers, setAnswers] = useState<('vata' | 'pitta' | 'kapha')[]>([]);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
@@ -120,10 +122,11 @@ export const PrakritiQuiz: React.FC<PrakritiQuizProps> = ({ onClose, onQuizCompl
     try {
       const res = await submitPrakritiQuiz({ answers });
       onQuizComplete(res);
+      toast.success('Prakriti saved — Avatar & Food Engine calibrated!');
       onClose();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Save failed';
-      alert(`Could not save Prakriti: ${msg}`);
+      toast.warning(`Could not save Prakriti: ${msg}`);
     } finally {
       setIsSubmitting(false);
     }
@@ -132,9 +135,15 @@ export const PrakritiQuiz: React.FC<PrakritiQuizProps> = ({ onClose, onQuizCompl
   const currentQ = QUESTIONS[currentStep];
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#17332A]/60 backdrop-blur-xs flex items-end sm:items-center justify-center sm:p-4">
-      <div className="bg-[#F6F1E9] rounded-t-[28px] sm:rounded-[28px] max-w-lg w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl border border-[#E6DFD3] animate-fade-slide-up">
-        <div className="px-5 py-4 bg-[#17332A] text-[#F6F1E9] flex items-center justify-between shrink-0">
+    <div
+      className="fixed inset-0 z-50 bg-[#11201B]/55 backdrop-blur-md flex items-end sm:items-center justify-center sm:p-4"
+      onClick={onClose}
+    >
+      <div
+        className="bg-[#F6F1E9] rounded-t-[28px] sm:rounded-[28px] max-w-lg w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl border border-[#E6DFD3] animate-modal-enter"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="px-5 py-4 bg-gradient-to-r from-[#17332A] to-[#11261F] text-[#F6F1E9] flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2">
             <Sparkles size={18} className="text-[#C85A28]" />
             <h3 className="font-serif-editorial font-semibold text-base">
@@ -142,9 +151,10 @@ export const PrakritiQuiz: React.FC<PrakritiQuizProps> = ({ onClose, onQuizCompl
             </h3>
           </div>
           <button
+            type="button"
             onClick={onClose}
             aria-label="Close quiz"
-            className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white"
+            className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white active:scale-95"
           >
             <X size={16} />
           </button>
@@ -154,19 +164,26 @@ export const PrakritiQuiz: React.FC<PrakritiQuizProps> = ({ onClose, onQuizCompl
           {!completed ? (
             <div className="space-y-4">
               <div>
-                <div className="flex items-center justify-between text-xs text-[#5E7467] font-semibold mb-1.5">
+                <div className="flex items-center justify-between text-xs text-[#5E7467] font-semibold mb-1.5 tabular-nums">
                   <span>Question {currentStep + 1} of {QUESTIONS.length}</span>
                   <span>{Math.round(((currentStep + 1) / QUESTIONS.length) * 100)}%</span>
                 </div>
-                <div className="w-full bg-[#E6DFD3] h-2 rounded-full overflow-hidden">
-                  <div
-                    className="bg-[#17332A] h-full transition-all duration-300 rounded-full"
-                    style={{ width: `${((currentStep + 1) / QUESTIONS.length) * 100}%` }}
-                  />
+                <div className="flex gap-1 mb-1.5">
+                  {QUESTIONS.map((q, idx) => (
+                    <span
+                      key={q.id}
+                      className={`h-1.5 flex-1 rounded-full transition-all duration-300 ${
+                        idx <= currentStep ? 'bg-[#17332A]' : 'bg-[#E6DFD3]'
+                      }`}
+                    />
+                  ))}
                 </div>
               </div>
 
-              <div className="bg-white p-5 rounded-[24px] border border-[#E6DFD3] shadow-xs space-y-3">
+              <div
+                key={currentQ.id}
+                className="bg-white p-5 rounded-[24px] border border-[#E6DFD3] shadow-xs space-y-3 animate-fade-slide-up"
+              >
                 <h4 className="font-serif-editorial font-semibold text-base text-[#17332A]">
                   {currentQ.title}
                 </h4>
@@ -176,10 +193,11 @@ export const PrakritiQuiz: React.FC<PrakritiQuizProps> = ({ onClose, onQuizCompl
                     return (
                       <button
                         key={opt.dosha}
+                        type="button"
                         onClick={() => handleSelectOption(opt.dosha)}
-                        className={`w-full p-3.5 rounded-2xl text-left text-xs transition-all flex items-start gap-2.5 border ${
+                        className={`w-full p-3.5 rounded-2xl text-left text-xs transition-all flex items-start gap-2.5 border active:scale-[0.99] ${
                           isSelected
-                            ? 'bg-[#EDF4F0] border-[#17332A] text-[#17332A] font-semibold'
+                            ? 'bg-[#EDF4F0] border-[#17332A] text-[#17332A] font-semibold shadow-xs'
                             : 'bg-[#F6F1E9] border-[#E6DFD3]/70 text-[#17332A]/85 hover:bg-white'
                         }`}
                       >
@@ -195,8 +213,9 @@ export const PrakritiQuiz: React.FC<PrakritiQuizProps> = ({ onClose, onQuizCompl
 
               {currentStep > 0 && (
                 <button
+                  type="button"
                   onClick={() => setCurrentStep(currentStep - 1)}
-                  className="text-xs text-[#5E7467] hover:text-[#17332A] font-semibold"
+                  className="text-xs text-[#5E7467] hover:text-[#17332A] font-semibold active:scale-95"
                 >
                   ← Previous Question
                 </button>
@@ -220,39 +239,39 @@ export const PrakritiQuiz: React.FC<PrakritiQuizProps> = ({ onClose, onQuizCompl
                 {results && (
                   <div className="space-y-3 text-xs text-left pt-2">
                     <div>
-                      <div className="flex justify-between font-bold mb-1">
+                      <div className="flex justify-between font-bold mb-1 tabular-nums">
                         <span className="text-[#1F6E7A]">Vata (Air &amp; Space)</span>
                         <span>{results.vata}%</span>
                       </div>
                       <div className="w-full bg-[#F6F1E9] h-2.5 rounded-full overflow-hidden">
                         <div
-                          className="bg-[#1F6E7A] h-full rounded-full"
+                          className="bg-gradient-to-r from-[#2B7A8B] to-[#1F6E7A] h-full rounded-full transition-all duration-500"
                           style={{ width: `${results.vata}%` }}
                         />
                       </div>
                     </div>
 
                     <div>
-                      <div className="flex justify-between font-bold mb-1">
+                      <div className="flex justify-between font-bold mb-1 tabular-nums">
                         <span className="text-[#C85A28]">Pitta (Fire &amp; Water)</span>
                         <span>{results.pitta}%</span>
                       </div>
                       <div className="w-full bg-[#F6F1E9] h-2.5 rounded-full overflow-hidden">
                         <div
-                          className="bg-[#C85A28] h-full rounded-full"
+                          className="bg-gradient-to-r from-[#B88326] to-[#C85A28] h-full rounded-full transition-all duration-500"
                           style={{ width: `${results.pitta}%` }}
                         />
                       </div>
                     </div>
 
                     <div>
-                      <div className="flex justify-between font-bold mb-1">
+                      <div className="flex justify-between font-bold mb-1 tabular-nums">
                         <span className="text-[#17332A]">Kapha (Earth &amp; Water)</span>
                         <span>{results.kapha}%</span>
                       </div>
                       <div className="w-full bg-[#F6F1E9] h-2.5 rounded-full overflow-hidden">
                         <div
-                          className="bg-[#17332A] h-full rounded-full"
+                          className="bg-gradient-to-r from-[#5E7467] to-[#17332A] h-full rounded-full transition-all duration-500"
                           style={{ width: `${results.kapha}%` }}
                         />
                       </div>
@@ -263,9 +282,10 @@ export const PrakritiQuiz: React.FC<PrakritiQuizProps> = ({ onClose, onQuizCompl
 
               <div className="space-y-2">
                 <button
+                  type="button"
                   onClick={handleSavePrakriti}
                   disabled={isSubmitting}
-                  className="w-full py-3.5 bg-[#17332A] hover:bg-[#234a3e] text-[#F6F1E9] font-bold text-xs rounded-full shadow-md flex items-center justify-center gap-2 active:scale-[0.98] transition-all"
+                  className="w-full py-3.5 bg-[#17332A] hover:bg-[#234a3e] text-[#F6F1E9] font-bold text-xs rounded-full shadow-md flex items-center justify-center gap-2 active:scale-[0.98]"
                 >
                   {isSubmitting ? (
                     <span>Saving Constitution...</span>
@@ -278,6 +298,7 @@ export const PrakritiQuiz: React.FC<PrakritiQuizProps> = ({ onClose, onQuizCompl
                 </button>
 
                 <button
+                  type="button"
                   onClick={() => {
                     setCompleted(false);
                     setCurrentStep(0);

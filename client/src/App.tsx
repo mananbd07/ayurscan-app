@@ -12,6 +12,7 @@ import {
 import { TopHeader } from './components/TopHeader';
 import { BottomNav, type NavTab } from './components/BottomNav';
 import { InstallPrompt } from './components/InstallPrompt';
+import { ToastProvider } from './components/Toast';
 import { HomePage } from './pages/HomePage';
 import { FoodsPage } from './pages/FoodsPage';
 import { HistoryPage } from './pages/HistoryPage';
@@ -24,7 +25,7 @@ interface ThaliItem {
   quantity: number;
 }
 
-export const App: React.FC = () => {
+const AppShell: React.FC = () => {
   const [currentTab, setCurrentTab] = useState<NavTab>('home');
   const [foodCount, setFoodCount] = useState<number | null>(null);
   const [isOnline, setIsOnline] = useState<boolean>(true);
@@ -114,10 +115,9 @@ export const App: React.FC = () => {
       {/* Main Responsive Shell */}
       <div className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:py-6 flex gap-7 items-start">
         {/* Desktop / Laptop Left Glass Sidebar Navigation (lg: and wider) */}
-        <aside className="hidden lg:flex lg:w-64 lg:shrink-0 flex-col justify-between sticky top-6 h-[calc(100vh-3rem)] bg-white/80 backdrop-blur-xl border border-[#E6DFD3] rounded-[28px] p-5 shadow-[0_8px_30px_rgb(31,45,38,0.04)]">
+        <aside className="hidden lg:flex lg:w-64 lg:shrink-0 flex-col justify-between sticky top-6 h-[calc(100vh-3rem)] bg-white/85 backdrop-blur-xl border border-[#E6DFD3] rounded-[28px] p-5 shadow-[0_10px_34px_rgb(23,51,42,0.05)]">
           {/* Top Brand + Nav Links */}
           <div className="space-y-6">
-            {/* Brand Header */}
             <div className="flex items-center gap-3 px-1">
               <div className="w-10 h-10 rounded-2xl bg-[#17332A] p-1.5 flex items-center justify-center shadow-sm shrink-0">
                 <svg viewBox="0 0 512 512" className="w-full h-full" xmlns="http://www.w3.org/2000/svg">
@@ -136,7 +136,6 @@ export const App: React.FC = () => {
               </div>
             </div>
 
-            {/* 4 Navigation Links */}
             <nav className="space-y-1.5">
               {navItems.map((item) => {
                 const Icon = item.icon;
@@ -144,6 +143,7 @@ export const App: React.FC = () => {
                 return (
                   <button
                     key={item.id}
+                    type="button"
                     onClick={() => setCurrentTab(item.id)}
                     className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-full text-xs font-semibold transition-all active:scale-[0.98] ${
                       active
@@ -156,7 +156,7 @@ export const App: React.FC = () => {
                       <span>{item.label}</span>
                     </span>
                     {Boolean(item.badge && item.badge > 0) && (
-                      <span className="px-2 py-0.5 text-[10px] font-bold rounded-full bg-[#C85A28] text-white">
+                      <span className="px-2 py-0.5 text-[10px] font-bold rounded-full bg-[#C85A28] text-white tabular-nums">
                         {item.badge}
                       </span>
                     )}
@@ -166,7 +166,7 @@ export const App: React.FC = () => {
             </nav>
           </div>
 
-          {/* Bottom Live Ritu Chip + Quick Scan CTA */}
+          {/* Bottom Live Ritu Chip + Quick Scan + Get App CTA */}
           <div className="space-y-3 pt-4 border-t border-[#E6DFD3]">
             {rituInfo && (
               <div className="bg-[#F6F1E9] p-3 rounded-2xl border border-[#E6DFD3] space-y-1">
@@ -176,7 +176,7 @@ export const App: React.FC = () => {
                     Current Ritu
                   </span>
                   {rituInfo.temp_celsius !== null && rituInfo.temp_celsius !== undefined && (
-                    <span className="text-[#17332A]">{rituInfo.temp_celsius}°C</span>
+                    <span className="text-[#17332A] tabular-nums">{rituInfo.temp_celsius}°C</span>
                   )}
                 </div>
                 <p className="text-xs font-bold text-[#17332A]">
@@ -186,8 +186,9 @@ export const App: React.FC = () => {
             )}
 
             <button
+              type="button"
               onClick={jumpToScanner}
-              className="w-full py-3 px-4 bg-[#C85A28] hover:bg-[#b24d20] text-white font-bold text-xs rounded-full shadow-md flex items-center justify-center gap-2 active:scale-[0.98] transition-all"
+              className="w-full py-3 px-4 bg-[#C85A28] hover:bg-[#b24d20] text-white font-bold text-xs rounded-full shadow-md flex items-center justify-center gap-2 active:scale-[0.98]"
             >
               <Camera size={15} />
               <span>Scan Meal Now</span>
@@ -197,7 +198,7 @@ export const App: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setShowInstallModal(true)}
-                className="w-full py-2.5 px-4 bg-[#F6F1E9] hover:bg-[#EDE4D5] text-[#17332A] border border-[#E6DFD3] font-semibold text-xs rounded-full flex items-center justify-center gap-2 active:scale-[0.98] transition-all"
+                className="w-full py-2.5 px-4 bg-[#F6F1E9] hover:bg-[#EDE4D5] text-[#17332A] border border-[#E6DFD3] font-semibold text-xs rounded-full flex items-center justify-center gap-2 active:scale-[0.98]"
               >
                 <Smartphone size={14} className="text-[#C85A28]" />
                 <span>Get App</span>
@@ -205,10 +206,10 @@ export const App: React.FC = () => {
             )}
 
             <div className="flex items-center justify-between px-1 text-[10px] font-medium text-[#5E7467]">
-              <span className="flex items-center gap-1.5">
+              <span className="flex items-center gap-1.5 tabular-nums">
                 <span
                   className={`w-1.5 h-1.5 rounded-full ${
-                    isOnline ? 'bg-emerald-500' : 'bg-amber-500'
+                    isOnline ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'
                   }`}
                 />
                 {foodCount !== null ? `${foodCount} Indian Foods` : 'Syncing...'}
@@ -231,6 +232,7 @@ export const App: React.FC = () => {
               allFoods={allFoods}
               user={user}
               avatarState={avatarState}
+              visionConfigured={visionConfigured}
               onAvatarUpdated={(newAvatar) => setAvatarState(newAvatar)}
               scannerSectionRef={scannerRef}
             />
@@ -260,5 +262,11 @@ export const App: React.FC = () => {
     </div>
   );
 };
+
+export const App: React.FC = () => (
+  <ToastProvider>
+    <AppShell />
+  </ToastProvider>
+);
 
 export default App;

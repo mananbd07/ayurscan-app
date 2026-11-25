@@ -219,14 +219,14 @@ export const InstallPrompt: React.FC<InstallPromptProps> = ({
 
       {modalOpen && (
         <div
-          className="fixed inset-0 z-50 bg-[#17332A]/65 backdrop-blur-xs flex items-end sm:items-center justify-center sm:p-4"
+          className="fixed inset-0 z-50 bg-[#11201B]/55 backdrop-blur-md flex items-end sm:items-center justify-center sm:p-4"
           onClick={closeModal}
           role="dialog"
           aria-modal="true"
           aria-labelledby="get-app-modal-title"
         >
           <div
-            className="bg-[#F6F1E9] rounded-t-[28px] sm:rounded-[28px] max-w-lg w-full p-5 sm:p-6 space-y-4 shadow-2xl border border-[#E6DFD3] max-h-[90vh] overflow-y-auto animate-fade-slide-up"
+            className="bg-[#F6F1E9] rounded-t-[28px] sm:rounded-[28px] max-w-lg w-full p-5 sm:p-6 space-y-4 shadow-2xl border border-[#E6DFD3] max-h-[90vh] overflow-y-auto animate-modal-enter"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Modal Header */}

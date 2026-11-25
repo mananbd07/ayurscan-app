@@ -3,6 +3,8 @@
 @layer base {
   :root {
     --color-paper: #F6F1E9;
+    --color-sage-mist: #E5EDE8;
+    --color-saffron-mist: #F7E8D9;
     --color-surface: #FFFFFF;
     --color-border: #E6DFD3;
     --color-forest: #17332A;
@@ -15,12 +17,20 @@
   body {
     background-color: #F6F1E9;
     background-image:
-      radial-gradient(ellipse 80% 45% at 50% -10%, rgba(94, 116, 103, 0.14), transparent),
-      radial-gradient(ellipse 60% 35% at 90% 10%, rgba(184, 131, 38, 0.08), transparent);
+      radial-gradient(ellipse 72% 48% at 14% -8%, rgba(229, 237, 232, 0.92), transparent 72%),
+      radial-gradient(ellipse 68% 44% at 92% 4%, rgba(247, 232, 217, 0.9), transparent 68%),
+      radial-gradient(ellipse 55% 40% at 50% 102%, rgba(229, 237, 232, 0.55), transparent 70%);
     background-attachment: fixed;
     color: #17332A;
     font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     -webkit-tap-highlight-color: transparent;
+  }
+
+  button,
+  [role="button"] {
+    transition-property: transform, background-color, border-color, color, box-shadow, opacity;
+    transition-duration: 160ms;
+    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
   }
 }
 
@@ -29,25 +39,95 @@
   font-variation-settings: 'SOFT' 50, 'WONK' 1;
 }
 
-@keyframes scanBeam {
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes slowSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes slowSpinReverse {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes floatParticle {
+  0% {
+    transform: translateY(10px) scale(0.75);
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.85;
+  }
+  80% {
+    opacity: 0.65;
+  }
+  100% {
+    transform: translateY(-28px) scale(1.1);
+    opacity: 0;
+  }
+}
+
+@keyframes breatheSubtle {
   0%, 100% {
-    top: 12%;
+    transform: translateY(0px) scaleY(1);
+  }
+  50% {
+    transform: translateY(-1.5px) scaleY(1.015);
+  }
+}
+
+@keyframes scanSweep {
+  0%, 100% {
+    top: 10%;
     opacity: 0.45;
   }
   50% {
     top: 86%;
-    opacity: 0.95;
+    opacity: 0.96;
   }
 }
 
 @keyframes auraPulse {
   0%, 100% {
-    transform: scale(0.96);
-    opacity: 0.42;
+    transform: scale(0.95);
+    opacity: 0.44;
   }
   50% {
-    transform: scale(1.06);
-    opacity: 0.68;
+    transform: scale(1.07);
+    opacity: 0.74;
+  }
+}
+
+@keyframes modalEnter {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes toastEnter {
+  from {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
   }
 }
 
@@ -62,30 +142,57 @@
   }
 }
 
+.animate-slow-spin {
+  animation: slowSpin 38s linear infinite;
+}
+
+.animate-slow-spin-reverse {
+  animation: slowSpinReverse 52s linear infinite;
+}
+
+.animate-float-particle {
+  animation: floatParticle 3.2s ease-in-out infinite;
+}
+
+.animate-breathe {
+  animation: breatheSubtle 3.8s ease-in-out infinite;
+  transform-origin: center bottom;
+}
+
+.animate-scan-sweep,
 .animate-scan-beam {
-  animation: scanBeam 2.6s ease-in-out infinite;
+  animation: scanSweep 2.5s ease-in-out infinite;
 }
 
 .animate-aura-pulse {
   animation: auraPulse 3.6s ease-in-out infinite;
 }
 
-.animate-fade-slide-up {
-  animation: fadeSlideUp 0.3s ease-out both;
+.animate-modal-enter {
+  animation: modalEnter 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-/* Custom scrollbar styling */
+.animate-toast-enter {
+  animation: toastEnter 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-fade-slide-up {
+  animation: fadeSlideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Custom subtle editorial scrollbar */
 ::-webkit-scrollbar {
   height: 5px;
   width: 5px;
 }
 ::-webkit-scrollbar-track {
-  background: transparent;
+  background: rgba(230, 223, 211, 0.25);
+  border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(23, 51, 42, 0.18);
+  background: rgba(23, 51, 42, 0.22);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(23, 51, 42, 0.35);
+  background: rgba(23, 51, 42, 0.4);
 }

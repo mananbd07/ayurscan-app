@@ -2,6 +2,7 @@ import React from 'react';
 import { X, Download, Share2, Sparkles } from 'lucide-react';
 import type { AvatarStateRecord, UserRecord } from '../types';
 import { getBasePath } from '../lib/api';
+import { useToast } from './Toast';
 
 interface ShareCardModalProps {
   user: UserRecord | null;
@@ -14,6 +15,7 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
   avatar,
   onClose
 }) => {
+  const toast = useToast();
   const userName = user?.name || 'Ayurvedic Explorer';
   const prakriti = user?.prakriti_primary || 'balanced';
   const ojas = avatar?.ojas_score ?? 75;
@@ -89,6 +91,7 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
     link.download = `ayurscan-${userName.toLowerCase().replace(/\s+/g, '-')}-card.png`;
     link.href = canvas.toDataURL('image/png');
     link.click();
+    toast.success('Vitality card downloaded as PNG!');
   };
 
   const handleShare = async () => {
@@ -96,6 +99,7 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
     const shareUrl = base.startsWith('http')
       ? `${base}/`
       : `${window.location.origin}${base}/`;
+
     if (navigator.share) {
       try {
         await navigator.share({
@@ -103,26 +107,38 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
           text: `My Ojas Vitality score is ${ojas}/100 (${prakriti} Prakriti) on AyurScan!`,
           url: shareUrl
         });
+        toast.success('Vitality card shared!');
       } catch {
-        // cancelled
+        // user dismissed share sheet
       }
+    } else if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(shareUrl).catch(() => {});
+      toast.info('Share link copied & downloading card PNG!');
+      handleDownload();
     } else {
       handleDownload();
     }
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#17332A]/65 backdrop-blur-xs flex items-end sm:items-center justify-center sm:p-4">
-      <div className="bg-[#F6F1E9] rounded-t-[28px] sm:rounded-[28px] max-w-md w-full p-5 space-y-4 shadow-2xl border border-[#E6DFD3] animate-fade-slide-up">
+    <div
+      className="fixed inset-0 z-50 bg-[#11201B]/55 backdrop-blur-md flex items-end sm:items-center justify-center sm:p-4"
+      onClick={onClose}
+    >
+      <div
+        className="bg-[#F6F1E9] rounded-t-[28px] sm:rounded-[28px] max-w-md w-full p-5 space-y-4 shadow-2xl border border-[#E6DFD3] animate-modal-enter"
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2 text-xs font-bold text-[#17332A]">
             <Sparkles size={16} className="text-[#C85A28]" />
             <span className="font-serif-editorial text-base">Shareable Vitality Card</span>
           </div>
           <button
+            type="button"
             onClick={onClose}
             aria-label="Close share card"
-            className="w-8 h-8 rounded-full bg-white text-[#5E7467] hover:text-[#17332A] flex items-center justify-center border border-[#E6DFD3]"
+            className="w-8 h-8 rounded-full bg-white text-[#5E7467] hover:text-[#17332A] flex items-center justify-center border border-[#E6DFD3] active:scale-95"
           >
             <X size={15} />
           </button>
@@ -146,7 +162,7 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
           </div>
 
           <div className="bg-[#F6F1E9] text-[#17332A] p-3.5 rounded-2xl text-left space-y-1.5 text-xs">
-            <div className="flex justify-between">
+            <div className="flex justify-between tabular-nums">
               <span className="text-[#5E7467]">Vitality (Ojas)</span>
               <strong className="font-bold">{ojas} / 100</strong>
             </div>
@@ -154,7 +170,7 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
               <span className="text-[#5E7467]">Thermal Aura</span>
               <strong className="capitalize">{aura}</strong>
             </div>
-            <div className="flex justify-between">
+            <div className="flex justify-between tabular-nums">
               <span className="text-[#5E7467]">Balanced Streak</span>
               <strong>{streak} Days</strong>
             </div>
@@ -167,15 +183,17 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
 
         <div className="grid grid-cols-2 gap-2.5 text-xs">
           <button
+            type="button"
             onClick={handleDownload}
-            className="py-3 bg-white hover:bg-[#FAF7F2] text-[#17332A] border border-[#E6DFD3] font-bold rounded-full flex items-center justify-center gap-1.5 shadow-xs active:scale-98 transition-all"
+            className="py-3 bg-white hover:bg-[#FAF7F2] text-[#17332A] border border-[#E6DFD3] font-bold rounded-full flex items-center justify-center gap-1.5 shadow-xs active:scale-[0.98]"
           >
             <Download size={15} />
             <span>Download PNG</span>
           </button>
           <button
+            type="button"
             onClick={handleShare}
-            className="py-3 bg-[#C85A28] hover:bg-[#b24d20] text-white font-bold rounded-full shadow-md flex items-center justify-center gap-1.5 active:scale-98 transition-all"
+            className="py-3 bg-[#C85A28] hover:bg-[#b24d20] text-white font-bold rounded-full shadow-md flex items-center justify-center gap-1.5 active:scale-[0.98]"
           >
             <Share2 size={15} />
             <span>Share Card</span>
