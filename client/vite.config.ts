@@ -47,6 +47,8 @@ export default defineConfig({
         ]
       },
       workbox: {
+        cacheId: 'ayurscan-pwa-v10',
+        cleanupOutdatedCaches: true,
         globPatterns: ['**/*.{js,css,html,svg,png,ico,woff,woff2}'],
         navigateFallbackDenylist: [
           /^\/api\//,
