@@ -1,27 +1,27 @@
 import React, { useState, useEffect } from 'react';
 import {
-  User,
   Sparkles,
   MapPin,
   Award,
   ShieldCheck,
   AlertCircle,
-  LogIn,
   LogOut,
-  UserPlus,
-  Target
+  Target,
+  SlidersHorizontal
 } from 'lucide-react';
 import type { UserRecord, AvatarStateRecord, AuthMeResponse } from '../types';
-import { getAuthMe, login, signup, logout } from '../lib/api';
+import { getAuthMe, login, signup, logout, submitPrakritiQuiz } from '../lib/api';
 import { PrakritiQuiz } from '../components/PrakritiQuiz';
 
-export const ProfilePage: React.FC = () => {
+interface ProfilePageProps {
+  onAuthChange?: (user: UserRecord | null, avatar: AvatarStateRecord | null) => void;
+}
+
+export const ProfilePage: React.FC<ProfilePageProps> = ({ onAuthChange }) => {
   const [user, setUser] = useState<UserRecord | null>(null);
   const [avatar, setAvatar] = useState<AvatarStateRecord | null>(null);
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
-  const [loading, setLoading] = useState<boolean>(true);
 
-  // Auth form modal state
   const [authMode, setAuthMode] = useState<'login' | 'signup' | null>(null);
   const [email, setEmail] = useState<string>('');
   const [password, setPassword] = useState<string>('');
@@ -30,7 +30,11 @@ export const ProfilePage: React.FC = () => {
   const [authError, setAuthError] = useState<string | null>(null);
   const [authSubmitting, setAuthSubmitting] = useState<boolean>(false);
 
-  // Quiz Modal State
+  // Quick preference edits
+  const [prefCity, setPrefCity] = useState<string>('Jaipur');
+  const [prefCalories, setPrefCalories] = useState<number>(2000);
+  const [savingPrefs, setSavingPrefs] = useState<boolean>(false);
+
   const [showQuiz, setShowQuiz] = useState<boolean>(false);
 
   const fetchProfile = async () => {
@@ -39,10 +43,13 @@ export const ProfilePage: React.FC = () => {
       setIsAuthenticated(res.authenticated);
       setUser(res.user);
       setAvatar(res.avatar_state);
+      if (res.user) {
+        setPrefCity(res.user.city || 'Jaipur');
+        setPrefCalories(res.user.daily_calorie_target || 2000);
+      }
+      if (onAuthChange) onAuthChange(res.user, res.avatar_state);
     } catch (err) {
       console.warn('Profile fetch error:', err);
-    } finally {
-      setLoading(false);
     }
   };
 
@@ -66,6 +73,11 @@ export const ProfilePage: React.FC = () => {
       setIsAuthenticated(res.authenticated);
       setUser(res.user);
       setAvatar(res.avatar_state);
+      if (res.user) {
+        setPrefCity(res.user.city || 'Jaipur');
+        setPrefCalories(res.user.daily_calorie_target || 2000);
+      }
+      if (onAuthChange) onAuthChange(res.user, res.avatar_state);
       setAuthMode(null);
       setEmail('');
       setPassword('');
@@ -90,202 +102,302 @@ export const ProfilePage: React.FC = () => {
     }
   };
 
+  const handleSavePrefs = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSavingPrefs(true);
+    try {
+      const primary = user?.prakriti_primary && user.prakriti_primary !== 'balanced'
+        ? user.prakriti_primary
+        : 'pitta';
+      const res = await submitPrakritiQuiz({
+        answers: [primary as 'vata' | 'pitta' | 'kapha'],
+        daily_calorie_target: prefCalories,
+        city: prefCity
+      });
+      setUser(res.user);
+      setAvatar(res.avatar_state);
+      if (onAuthChange) onAuthChange(res.user, res.avatar_state);
+    } catch (err) {
+      console.warn('Preferences update failed:', err);
+    } finally {
+      setSavingPrefs(false);
+    }
+  };
+
   const prakritiPrimary = user?.prakriti_primary || 'balanced';
   const vataScore = user?.vata_score ?? 33;
   const pittaScore = user?.pitta_score ?? 33;
   const kaphaScore = user?.kapha_score ?? 34;
 
   return (
-    <div className="space-y-4 pb-28 pt-2">
-      {/* Account / User Header Card */}
-      <div className="bg-white rounded-3xl p-4 border border-[#1B3830]/10 shadow-xs space-y-3">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-13 h-13 rounded-2xl bg-gradient-to-tr from-[#2F5D50] to-[#80B89D] text-white flex items-center justify-center text-lg font-bold shadow-xs">
-              {user?.name ? user.name.slice(0, 2).toUpperCase() : 'AY'}
-            </div>
-            <div>
-              <div className="flex items-center gap-1.5">
-                <h2 className="text-base font-bold text-[#1B3830]">
-                  {user?.name || 'AyurScan Guest'}
-                </h2>
-                <span
-                  className={`text-[10px] font-bold px-1.5 py-0.2 rounded border ${
-                    isAuthenticated
-                      ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
-                      : 'bg-[#FAF6F0] text-[#2F5D50] border-[#2F5D50]/20'
-                  }`}
-                >
-                  {isAuthenticated ? 'Member' : 'Guest'}
-                </span>
+    <div className="space-y-6 pb-28 lg:pb-10 animate-fade-slide-up">
+      {/* Editorial Header */}
+      <div className="pt-1">
+        <span className="text-[11px] font-bold uppercase tracking-widest text-[#5E7467]">
+          Personal Constitution &amp; Preferences
+        </span>
+        <h2 className="font-serif-editorial text-3xl font-semibold text-[#17332A] mt-0.5">
+          Prakriti &amp; Account
+        </h2>
+      </div>
+
+      {/* 2-Column Desktop Layout */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* Left Column: Account & Prakriti Constitution */}
+        <div className="lg:col-span-5 space-y-5">
+          {/* Account Card */}
+          <div className="bg-white rounded-[28px] p-5 border border-[#E6DFD3] shadow-[0_8px_30px_rgb(31,45,38,0.04)] space-y-4">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-3">
+                <div className="w-14 h-14 rounded-2xl bg-[#17332A] text-[#F6F1E9] flex items-center justify-center font-serif-editorial text-xl font-semibold shadow-sm">
+                  {user?.name ? user.name.slice(0, 2).toUpperCase() : 'AY'}
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h3 className="font-serif-editorial text-lg font-semibold text-[#17332A]">
+                      {user?.name || 'AyurScan Guest'}
+                    </h3>
+                    <span
+                      className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
+                        isAuthenticated
+                          ? 'bg-[#EDF4F0] text-[#17332A] border-[#5E7467]/30'
+                          : 'bg-[#F6F1E9] text-[#5E7467] border-[#E6DFD3]'
+                      }`}
+                    >
+                      {isAuthenticated ? 'Member' : 'Guest'}
+                    </span>
+                  </div>
+                  <p className="text-xs text-[#5E7467] flex items-center gap-1 mt-0.5">
+                    <MapPin size={12} className="text-[#C85A28]" />
+                    <span>{user?.city || 'Jaipur, Rajasthan'}</span>
+                  </p>
+                </div>
               </div>
-              <p className="text-xs text-[#1B3830]/60 flex items-center gap-1 mt-0.5">
-                <MapPin size={12} className="text-[#D96B27]" />
-                <span>{user?.city || 'Jaipur, Rajasthan'}</span>
+
+              {isAuthenticated ? (
+                <button
+                  onClick={handleLogout}
+                  className="p-2 text-xs text-[#C85A28] hover:bg-[#FCF0EB] rounded-full transition-colors flex items-center gap-1 font-semibold"
+                >
+                  <LogOut size={15} />
+                  <span>Logout</span>
+                </button>
+              ) : (
+                <div className="flex items-center gap-1.5">
+                  <button
+                    onClick={() => {
+                      setAuthMode('login');
+                      setAuthError(null);
+                    }}
+                    className="px-3 py-1.5 text-xs font-semibold text-[#17332A] bg-[#F6F1E9] hover:bg-[#ECE5D8] rounded-full border border-[#E6DFD3]"
+                  >
+                    Log In
+                  </button>
+                  <button
+                    onClick={() => {
+                      setAuthMode('signup');
+                      setAuthError(null);
+                    }}
+                    className="px-3 py-1.5 text-xs font-bold text-[#F6F1E9] bg-[#17332A] hover:bg-[#234a3e] rounded-full shadow-xs"
+                  >
+                    Sign Up
+                  </button>
+                </div>
+              )}
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5 pt-3 border-t border-[#E6DFD3]/70 text-xs">
+              <div className="bg-[#F6F1E9] p-3 rounded-2xl flex items-center gap-2.5">
+                <Target size={16} className="text-[#17332A]" />
+                <div>
+                  <span className="text-[10px] text-[#5E7467] block font-medium">Daily Target</span>
+                  <strong className="text-sm font-bold text-[#17332A]">
+                    {user?.daily_calorie_target || 2000} kcal
+                  </strong>
+                </div>
+              </div>
+
+              <div className="bg-[#F6F1E9] p-3 rounded-2xl flex items-center gap-2.5">
+                <Sparkles size={16} className="text-[#C85A28]" />
+                <div>
+                  <span className="text-[10px] text-[#5E7467] block font-medium">Ojas Vitality</span>
+                  <strong className="text-sm font-bold text-[#C85A28]">
+                    {avatar?.ojas_score ?? 72}/100
+                  </strong>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Prakriti Constitution Card with V/P/K Gradient Bars */}
+          <div className="bg-white rounded-[28px] p-5 border border-[#E6DFD3] shadow-[0_8px_30px_rgb(31,45,38,0.04)] space-y-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Award size={18} className="text-[#C85A28]" />
+                <h3 className="font-serif-editorial text-lg font-semibold text-[#17332A]">
+                  Prakriti Constitution
+                </h3>
+              </div>
+              <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#EDF4F0] text-[#17332A] capitalize border border-[#5E7467]/25">
+                {prakritiPrimary} Dominant
+              </span>
+            </div>
+
+            <div className="space-y-3 text-xs">
+              <div>
+                <div className="flex justify-between font-semibold mb-1 text-[11px]">
+                  <span className="text-[#1F6E7A]">Vata (Air &amp; Space)</span>
+                  <span className="text-[#17332A]">{vataScore}%</span>
+                </div>
+                <div className="w-full bg-[#F6F1E9] h-2.5 rounded-full overflow-hidden">
+                  <div
+                    className="bg-gradient-to-r from-[#2B7A8B] to-[#1F6E7A] h-full rounded-full transition-all duration-500"
+                    style={{ width: `${vataScore}%` }}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <div className="flex justify-between font-semibold mb-1 text-[11px]">
+                  <span className="text-[#C85A28]">Pitta (Fire &amp; Water)</span>
+                  <span className="text-[#17332A]">{pittaScore}%</span>
+                </div>
+                <div className="w-full bg-[#F6F1E9] h-2.5 rounded-full overflow-hidden">
+                  <div
+                    className="bg-gradient-to-r from-[#B88326] to-[#C85A28] h-full rounded-full transition-all duration-500"
+                    style={{ width: `${pittaScore}%` }}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <div className="flex justify-between font-semibold mb-1 text-[11px]">
+                  <span className="text-[#17332A]">Kapha (Earth &amp; Water)</span>
+                  <span className="text-[#17332A]">{kaphaScore}%</span>
+                </div>
+                <div className="w-full bg-[#F6F1E9] h-2.5 rounded-full overflow-hidden">
+                  <div
+                    className="bg-gradient-to-r from-[#5E7467] to-[#17332A] h-full rounded-full transition-all duration-500"
+                    style={{ width: `${kaphaScore}%` }}
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Right Column: Interactive Quiz Launcher, Preferences & Wellness Disclaimer */}
+        <div className="lg:col-span-7 space-y-5">
+          {/* 60-Second Prakriti Assessment Feature Card */}
+          <div className="bg-[#17332A] text-[#F6F1E9] rounded-[28px] p-6 shadow-lg space-y-4 relative overflow-hidden">
+            <div className="absolute -right-12 -bottom-12 w-40 h-40 rounded-full bg-white/5 pointer-events-none" />
+            <div className="space-y-1.5 relative z-10">
+              <span className="text-[10px] font-bold uppercase tracking-widest text-[#C85A28]">
+                Charaka Samhita Assessment
+              </span>
+              <h3 className="font-serif-editorial text-2xl font-semibold text-[#F6F1E9]">
+                Personalize Your Dosha Engine
+              </h3>
+              <p className="text-xs text-[#F6F1E9]/80 leading-relaxed max-w-lg">
+                Answer 8 rapid physiological questions to calibrate your food alignment scores, Agni guidance, and Avatar thermal responsiveness.
               </p>
             </div>
-          </div>
-
-          {isAuthenticated ? (
             <button
-              onClick={handleLogout}
-              className="p-2 text-xs text-red-600 hover:bg-red-50 rounded-xl transition-colors flex items-center gap-1 font-semibold"
+              onClick={() => setShowQuiz(true)}
+              className="relative z-10 px-5 py-3 bg-[#F6F1E9] hover:bg-white text-[#17332A] font-bold text-xs rounded-full shadow-md inline-flex items-center gap-2 active:scale-95 transition-all"
             >
-              <LogOut size={15} />
-              <span>Logout</span>
+              <Sparkles size={15} className="text-[#C85A28]" />
+              <span>Start 60-Second Prakriti Quiz</span>
             </button>
-          ) : (
-            <div className="flex items-center gap-1.5">
-              <button
-                onClick={() => {
-                  setAuthMode('login');
-                  setAuthError(null);
-                }}
-                className="px-2.5 py-1.5 text-xs font-semibold text-[#2F5D50] bg-[#FAF6F0] hover:bg-[#E7EFEA] rounded-xl border border-[#2F5D50]/20"
-              >
-                Log In
-              </button>
-              <button
-                onClick={() => {
-                  setAuthMode('signup');
-                  setAuthError(null);
-                }}
-                className="px-2.5 py-1.5 text-xs font-bold text-white bg-[#2F5D50] hover:bg-[#1B3830] rounded-xl shadow-xs"
-              >
-                Sign Up
-              </button>
-            </div>
-          )}
-        </div>
-
-        {/* Nutritional Target & Baseline Grid */}
-        <div className="grid grid-cols-2 gap-2 pt-2 border-t border-[#1B3830]/5 text-xs">
-          <div className="bg-[#FAF6F0] p-2.5 rounded-2xl flex items-center gap-2">
-            <Target size={16} className="text-[#2F5D50]" />
-            <div>
-              <span className="text-[10px] text-[#1B3830]/60 block">Daily Target</span>
-              <strong className="text-xs text-[#1B3830]">
-                {user?.daily_calorie_target || 2000} kcal
-              </strong>
-            </div>
           </div>
 
-          <div className="bg-[#FAF6F0] p-2.5 rounded-2xl flex items-center gap-2">
-            <Sparkles size={16} className="text-[#D96B27]" />
-            <div>
-              <span className="text-[10px] text-[#1B3830]/60 block">Vitality (Ojas)</span>
-              <strong className="text-xs text-[#D96B27]">
-                {avatar?.ojas_score ?? 72}/100
-              </strong>
+          {/* Preferences Editor */}
+          <form
+            onSubmit={handleSavePrefs}
+            className="bg-white rounded-[28px] p-5 border border-[#E6DFD3] shadow-[0_8px_30px_rgb(31,45,38,0.04)] space-y-4"
+          >
+            <div className="flex items-center gap-2">
+              <SlidersHorizontal size={16} className="text-[#5E7467]" />
+              <h3 className="font-serif-editorial text-lg font-semibold text-[#17332A]">
+                Regional &amp; Calorie Targets
+              </h3>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div>
+                <label className="block text-[11px] font-bold text-[#17332A] mb-1">
+                  Indian City (Ritucharya Weather)
+                </label>
+                <input
+                  type="text"
+                  value={prefCity}
+                  onChange={(e) => setPrefCity(e.target.value)}
+                  className="w-full px-3.5 py-2.5 bg-[#F6F1E9] rounded-full border border-[#E6DFD3] text-[#17332A] focus:outline-none focus:border-[#17332A]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold text-[#17332A] mb-1">
+                  Daily Calorie Target (kcal)
+                </label>
+                <input
+                  type="number"
+                  min={1200}
+                  max={4500}
+                  step={50}
+                  value={prefCalories}
+                  onChange={(e) => setPrefCalories(Number(e.target.value))}
+                  className="w-full px-3.5 py-2.5 bg-[#F6F1E9] rounded-full border border-[#E6DFD3] text-[#17332A] focus:outline-none focus:border-[#17332A]"
+                />
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={savingPrefs}
+              className="px-5 py-2.5 bg-[#F6F1E9] hover:bg-[#ECE5D8] text-[#17332A] border border-[#E6DFD3] font-bold text-xs rounded-full transition-colors"
+            >
+              {savingPrefs ? 'Saving...' : 'Update Targets'}
+            </button>
+          </form>
+
+          {/* Traditional Ayurvedic Wellness Disclaimer */}
+          <div className="bg-white rounded-[28px] p-5 border border-[#E6DFD3] space-y-2.5">
+            <div className="flex items-center gap-2 text-xs font-bold text-[#17332A]">
+              <ShieldCheck size={16} className="text-[#17332A]" />
+              <span>Ayurvedic Wellness &amp; Medical Disclaimer</span>
+            </div>
+            <p className="text-xs text-[#5E7467] leading-relaxed">
+              AyurScan provides educational nutritional guidance rooted in classical Ayurvedic texts (Charaka Samhita, Ashtanga Hridaya) and ICMR-NIN Indian nutritional databases.
+            </p>
+            <div className="bg-[#F6F1E9] p-3 rounded-2xl border border-[#E6DFD3] text-[11px] text-[#17332A]/80 flex items-start gap-2 leading-relaxed">
+              <AlertCircle size={15} className="text-[#C85A28] shrink-0 mt-0.5" />
+              <span>
+                This application does not provide medical diagnoses, treatment, or clinical prescriptions. Always consult a certified Ayurvedic Vaidya or physician for medical conditions.
+              </span>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Prakriti Constitution Card */}
-      <div className="bg-white rounded-3xl p-4 border border-[#1B3830]/10 shadow-xs space-y-3">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Award size={18} className="text-[#D96B27]" />
-            <h3 className="font-bold text-sm text-[#1B3830]">Your Ayurvedic Prakriti</h3>
-          </div>
-          <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-[#E7EFEA] text-[#2F5D50] capitalize">
-            {prakritiPrimary} Dominant
-          </span>
-        </div>
-
-        {/* Dosha Progress Bars */}
-        <div className="space-y-2 text-xs">
-          <div>
-            <div className="flex justify-between font-semibold mb-0.5 text-[11px]">
-              <span className="text-[#6B5B95]">Vata (Air & Space)</span>
-              <span>{vataScore}%</span>
-            </div>
-            <div className="w-full bg-[#FAF6F0] h-2 rounded-full overflow-hidden">
-              <div
-                className="bg-[#6B5B95] h-full rounded-full transition-all duration-500"
-                style={{ width: `${vataScore}%` }}
-              />
-            </div>
-          </div>
-
-          <div>
-            <div className="flex justify-between font-semibold mb-0.5 text-[11px]">
-              <span className="text-[#D96B27]">Pitta (Fire & Water)</span>
-              <span>{pittaScore}%</span>
-            </div>
-            <div className="w-full bg-[#FAF6F0] h-2 rounded-full overflow-hidden">
-              <div
-                className="bg-[#D96B27] h-full rounded-full transition-all duration-500"
-                style={{ width: `${pittaScore}%` }}
-              />
-            </div>
-          </div>
-
-          <div>
-            <div className="flex justify-between font-semibold mb-0.5 text-[11px]">
-              <span className="text-[#2F5D50]">Kapha (Earth & Water)</span>
-              <span>{kaphaScore}%</span>
-            </div>
-            <div className="w-full bg-[#FAF6F0] h-2 rounded-full overflow-hidden">
-              <div
-                className="bg-[#2F5D50] h-full rounded-full transition-all duration-500"
-                style={{ width: `${kaphaScore}%` }}
-              />
-            </div>
-          </div>
-        </div>
-
-        <button
-          onClick={() => setShowQuiz(true)}
-          className="w-full py-2.5 bg-[#FAF6F0] hover:bg-[#E7EFEA] text-[#2F5D50] text-xs font-bold rounded-xl border border-[#2F5D50]/20 flex items-center justify-center gap-1.5 transition-colors"
-        >
-          <Sparkles size={14} />
-          <span>Retake 60-Sec Prakriti Assessment</span>
-        </button>
-      </div>
-
-      {/* Ayurvedic Wellness & Medical Disclaimer */}
-      <div className="bg-white rounded-3xl p-4 border border-[#1B3830]/10 space-y-2">
-        <div className="flex items-center gap-1.5 text-xs font-bold text-[#1B3830]">
-          <ShieldCheck size={16} className="text-[#2F5D50]" />
-          <span>Ayurvedic Wellness & Medical Disclaimer</span>
-        </div>
-        <p className="text-[11px] text-[#1B3830]/75 leading-relaxed">
-          AyurScan provides educational nutritional guidance rooted in classical Ayurvedic texts (Charaka Samhita, Ashtanga Hridaya) and ICMR-NIN nutritional databases.
-        </p>
-        <div className="bg-[#FAF6F0] p-2.5 rounded-xl border border-[#1B3830]/5 text-[10px] text-[#1B3830]/70 flex items-start gap-2 leading-relaxed">
-          <AlertCircle size={14} className="text-[#D96B27] shrink-0 mt-0.5" />
-          <span>
-            This application does not provide medical diagnoses, treatment, or prescription for clinical diseases. Always consult a certified Ayurvedic Vaidya or physician for chronic health conditions.
-          </span>
-        </div>
-      </div>
-
-      {/* App Metadata */}
-      <div className="text-center text-[11px] text-[#1B3830]/50 space-y-0.5">
-        <p>AyurScan v1.0.0 (Cloudflare Workers + Hono + D1 + R2 + React PWA)</p>
-        <p>Holistic Indian Food & Body Energy Guide</p>
-      </div>
-
-      {/* Auth Modal (Login / Signup) */}
+      {/* Auth Modal */}
       {authMode && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex flex-col justify-end">
-          <div className="bg-[#FAF6F0] rounded-t-3xl max-w-md mx-auto w-full p-5 space-y-4 shadow-2xl animate-in slide-in-from-bottom duration-200">
+        <div className="fixed inset-0 z-50 bg-[#17332A]/60 backdrop-blur-xs flex items-end sm:items-center justify-center sm:p-4">
+          <div className="bg-[#F6F1E9] rounded-t-[28px] sm:rounded-[28px] max-w-md w-full p-6 space-y-4 shadow-2xl border border-[#E6DFD3] animate-fade-slide-up">
             <div className="flex items-center justify-between">
-              <h3 className="font-bold text-sm text-[#1B3830]">
-                {authMode === 'signup' ? 'Create AyurScan Account' : 'Welcome Back to AyurScan'}
+              <h3 className="font-serif-editorial text-xl font-semibold text-[#17332A]">
+                {authMode === 'signup' ? 'Create AyurScan Account' : 'Welcome Back'}
               </h3>
               <button
                 onClick={() => setAuthMode(null)}
-                className="text-gray-500 hover:text-black text-xs font-bold"
+                className="text-[#5E7467] hover:text-[#17332A] text-xs font-bold"
               >
                 Cancel
               </button>
             </div>
 
             {authError && (
-              <div className="p-2.5 rounded-xl bg-red-50 text-red-700 text-xs border border-red-200">
+              <div className="p-3 rounded-2xl bg-[#FCF0EB] text-[#9E4218] text-xs border border-[#C85A28]/30">
                 {authError}
               </div>
             )}
@@ -293,8 +405,8 @@ export const ProfilePage: React.FC = () => {
             <form onSubmit={handleAuthSubmit} className="space-y-3 text-xs">
               {authMode === 'signup' && (
                 <div>
-                  <label className="block text-[11px] font-bold text-[#1B3830] mb-1">
-                    Your Full Name
+                  <label className="block text-[11px] font-bold text-[#17332A] mb-1">
+                    Full Name
                   </label>
                   <input
                     type="text"
@@ -302,13 +414,13 @@ export const ProfilePage: React.FC = () => {
                     placeholder="e.g. Aarav Sharma"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    className="w-full p-2.5 bg-white rounded-xl border border-[#1B3830]/15 focus:outline-none focus:border-[#2F5D50]"
+                    className="w-full p-3 bg-white rounded-2xl border border-[#E6DFD3] focus:outline-none focus:border-[#17332A]"
                   />
                 </div>
               )}
 
               <div>
-                <label className="block text-[11px] font-bold text-[#1B3830] mb-1">
+                <label className="block text-[11px] font-bold text-[#17332A] mb-1">
                   Email Address
                 </label>
                 <input
@@ -317,12 +429,12 @@ export const ProfilePage: React.FC = () => {
                   placeholder="name@example.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full p-2.5 bg-white rounded-xl border border-[#1B3830]/15 focus:outline-none focus:border-[#2F5D50]"
+                  className="w-full p-3 bg-white rounded-2xl border border-[#E6DFD3] focus:outline-none focus:border-[#17332A]"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-[#1B3830] mb-1">
+                <label className="block text-[11px] font-bold text-[#17332A] mb-1">
                   Password (min 6 characters)
                 </label>
                 <input
@@ -332,21 +444,21 @@ export const ProfilePage: React.FC = () => {
                   placeholder="••••••••"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full p-2.5 bg-white rounded-xl border border-[#1B3830]/15 focus:outline-none focus:border-[#2F5D50]"
+                  className="w-full p-3 bg-white rounded-2xl border border-[#E6DFD3] focus:outline-none focus:border-[#17332A]"
                 />
               </div>
 
               {authMode === 'signup' && (
                 <div>
-                  <label className="block text-[11px] font-bold text-[#1B3830] mb-1">
-                    City (for seasonal Ritucharya)
+                  <label className="block text-[11px] font-bold text-[#17332A] mb-1">
+                    City (for Ritucharya weather)
                   </label>
                   <input
                     type="text"
                     placeholder="Jaipur, Delhi, Bengaluru..."
                     value={city}
                     onChange={(e) => setCity(e.target.value)}
-                    className="w-full p-2.5 bg-white rounded-xl border border-[#1B3830]/15 focus:outline-none focus:border-[#2F5D50]"
+                    className="w-full p-3 bg-white rounded-2xl border border-[#E6DFD3] focus:outline-none focus:border-[#17332A]"
                   />
                 </div>
               )}
@@ -354,23 +466,23 @@ export const ProfilePage: React.FC = () => {
               <button
                 type="submit"
                 disabled={authSubmitting}
-                className="w-full py-3 bg-[#2F5D50] hover:bg-[#1B3830] text-white font-bold text-xs rounded-xl shadow-md transition-all active:scale-98"
+                className="w-full py-3.5 bg-[#17332A] hover:bg-[#234a3e] text-[#F6F1E9] font-bold text-xs rounded-full shadow-md transition-all active:scale-98"
               >
                 {authSubmitting
                   ? 'Verifying...'
                   : authMode === 'signup'
-                  ? 'Sign Up & Save Meals'
+                  ? 'Sign Up & Sync Meals'
                   : 'Log In'}
               </button>
 
-              <div className="text-center pt-1 text-[11px] text-[#1B3830]/70">
+              <div className="text-center pt-1 text-[11px] text-[#5E7467]">
                 {authMode === 'signup' ? (
                   <span>
                     Already have an account?{' '}
                     <button
                       type="button"
                       onClick={() => setAuthMode('login')}
-                      className="font-bold text-[#2F5D50] hover:underline"
+                      className="font-bold text-[#17332A] hover:underline"
                     >
                       Log In
                     </button>
@@ -381,7 +493,7 @@ export const ProfilePage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setAuthMode('signup')}
-                      className="font-bold text-[#2F5D50] hover:underline"
+                      className="font-bold text-[#17332A] hover:underline"
                     >
                       Sign Up
                     </button>
@@ -393,13 +505,13 @@ export const ProfilePage: React.FC = () => {
         </div>
       )}
 
-      {/* Prakriti Quiz Modal */}
       {showQuiz && (
         <PrakritiQuiz
           onClose={() => setShowQuiz(false)}
           onQuizComplete={(res) => {
             setUser(res.user);
             setAvatar(res.avatar_state);
+            if (onAuthChange) onAuthChange(res.user, res.avatar_state);
           }}
         />
       )}

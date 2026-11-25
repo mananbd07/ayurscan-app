@@ -93,6 +93,7 @@ export async function handleGetTodayDashboard(c: Context<{ Bindings: Env }>) {
     let todayProtein = 0;
     let todayCarbs = 0;
     let todayFat = 0;
+    let todayVirya = 0;
     let todayViruddhaClashes = 0;
 
     for (const m of todayMeals || []) {
@@ -100,6 +101,7 @@ export async function handleGetTodayDashboard(c: Context<{ Bindings: Env }>) {
       todayProtein += m.total_protein_g;
       todayCarbs += m.total_carbs_g;
       todayFat += m.total_fat_g;
+      todayVirya += m.net_virya_score;
 
       try {
         const alerts = JSON.parse(m.viruddha_alerts_json || '[]');
@@ -175,6 +177,7 @@ export async function handleGetTodayDashboard(c: Context<{ Bindings: Env }>) {
         fat_g: Math.round(todayFat * 10) / 10
       },
       agni_score: agniScore,
+      today_net_virya: (todayMeals || []).length > 0 ? Math.round((todayVirya / (todayMeals || []).length) * 10) / 10 : 0,
       ritu,
       today_meals_count: (todayMeals || []).length,
       weekly_trend: weeklyTrend

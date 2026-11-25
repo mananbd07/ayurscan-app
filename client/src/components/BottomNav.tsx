@@ -1,67 +1,95 @@
 import React from 'react';
-import { Home, UtensilsCrossed, History, User } from 'lucide-react';
+import { Home, UtensilsCrossed, History, User, Camera } from 'lucide-react';
 
 export type NavTab = 'home' | 'foods' | 'history' | 'profile';
 
 interface BottomNavProps {
   currentTab: NavTab;
   onTabChange: (tab: NavTab) => void;
+  onQuickScan: () => void;
   thaliItemCount: number;
 }
 
 export const BottomNav: React.FC<BottomNavProps> = ({
   currentTab,
   onTabChange,
+  onQuickScan,
   thaliItemCount
 }) => {
-  const tabs = [
-    { id: 'home' as NavTab, label: 'Home', icon: Home },
-    { id: 'foods' as NavTab, label: 'Foods & Thali', icon: UtensilsCrossed, badge: thaliItemCount },
-    { id: 'history' as NavTab, label: 'History', icon: History },
-    { id: 'profile' as NavTab, label: 'Profile', icon: User }
-  ];
-
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-40 bg-[#FAF6F0] border-t border-[#1B3830]/10 shadow-[0_-4px_20px_rgba(0,0,0,0.05)]">
-      <div className="max-w-md mx-auto grid grid-cols-4 px-2 py-1.5">
-        {tabs.map((tab) => {
-          const Icon = tab.icon;
-          const isActive = currentTab === tab.id;
+    <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 pointer-events-none px-4 pb-3">
+      <nav className="max-w-md mx-auto pointer-events-auto backdrop-blur-xl bg-white/88 border border-[#E6DFD3] rounded-full shadow-[0_12px_36px_rgba(23,51,42,0.12)] px-2 py-1.5 grid grid-cols-5 items-center">
+        {/* Tab 1: Home */}
+        <button
+          onClick={() => onTabChange('home')}
+          className={`flex flex-col items-center justify-center py-1 rounded-full transition-all active:scale-95 ${
+            currentTab === 'home' ? 'text-[#17332A]' : 'text-[#5E7467]/70 hover:text-[#17332A]'
+          }`}
+        >
+          <Home size={20} strokeWidth={currentTab === 'home' ? 2.4 : 1.8} />
+          <span className={`text-[10px] mt-0.5 ${currentTab === 'home' ? 'font-bold' : 'font-medium'}`}>
+            Home
+          </span>
+        </button>
 
-          return (
-            <button
-              key={tab.id}
-              onClick={() => onTabChange(tab.id)}
-              className={`relative flex flex-col items-center justify-center py-1.5 transition-all duration-150 rounded-xl ${
-                isActive
-                  ? 'text-[#2F5D50] font-semibold'
-                  : 'text-[#1B3830]/50 hover:text-[#1B3830]/80'
-              }`}
-            >
-              <div className="relative">
-                <Icon
-                  size={22}
-                  strokeWidth={isActive ? 2.4 : 1.8}
-                  className={`transition-transform duration-150 ${
-                    isActive ? 'scale-110' : 'scale-100'
-                  }`}
-                />
-                {Boolean(tab.badge && tab.badge > 0) && (
-                  <span className="absolute -top-1.5 -right-2.5 min-w-[18px] h-[18px] px-1 text-[10px] font-bold text-white bg-[#D96B27] rounded-full flex items-center justify-center shadow-sm">
-                    {tab.badge}
-                  </span>
-                )}
-              </div>
-              <span className={`text-[11px] mt-1 tracking-tight ${isActive ? 'font-bold' : 'font-medium'}`}>
-                {tab.label}
+        {/* Tab 2: Foods */}
+        <button
+          onClick={() => onTabChange('foods')}
+          className={`relative flex flex-col items-center justify-center py-1 rounded-full transition-all active:scale-95 ${
+            currentTab === 'foods' ? 'text-[#17332A]' : 'text-[#5E7467]/70 hover:text-[#17332A]'
+          }`}
+        >
+          <div className="relative">
+            <UtensilsCrossed size={20} strokeWidth={currentTab === 'foods' ? 2.4 : 1.8} />
+            {thaliItemCount > 0 && (
+              <span className="absolute -top-1.5 -right-2.5 min-w-[16px] h-[16px] px-1 text-[9px] font-bold text-white bg-[#C85A28] rounded-full flex items-center justify-center shadow-xs">
+                {thaliItemCount}
               </span>
-              {isActive && (
-                <span className="w-4 h-0.5 bg-[#2F5D50] rounded-full mt-0.5"></span>
-              )}
-            </button>
-          );
-        })}
-      </div>
-    </nav>
+            )}
+          </div>
+          <span className={`text-[10px] mt-0.5 ${currentTab === 'foods' ? 'font-bold' : 'font-medium'}`}>
+            Foods
+          </span>
+        </button>
+
+        {/* Raised Center Forest Scan Highlight */}
+        <div className="flex flex-col items-center justify-center">
+          <button
+            onClick={onQuickScan}
+            aria-label="Scan Meal"
+            className="-mt-6 w-13 h-13 rounded-full bg-[#17332A] hover:bg-[#1f4438] text-[#F6F1E9] shadow-[0_8px_22px_rgba(23,51,42,0.35)] border-4 border-[#F6F1E9] flex items-center justify-center active:scale-95 transition-all"
+          >
+            <Camera size={22} strokeWidth={2.2} />
+          </button>
+          <span className="text-[9px] font-bold text-[#17332A] mt-0.5">Scan</span>
+        </div>
+
+        {/* Tab 3: History */}
+        <button
+          onClick={() => onTabChange('history')}
+          className={`flex flex-col items-center justify-center py-1 rounded-full transition-all active:scale-95 ${
+            currentTab === 'history' ? 'text-[#17332A]' : 'text-[#5E7467]/70 hover:text-[#17332A]'
+          }`}
+        >
+          <History size={20} strokeWidth={currentTab === 'history' ? 2.4 : 1.8} />
+          <span className={`text-[10px] mt-0.5 ${currentTab === 'history' ? 'font-bold' : 'font-medium'}`}>
+            History
+          </span>
+        </button>
+
+        {/* Tab 4: Profile */}
+        <button
+          onClick={() => onTabChange('profile')}
+          className={`flex flex-col items-center justify-center py-1 rounded-full transition-all active:scale-95 ${
+            currentTab === 'profile' ? 'text-[#17332A]' : 'text-[#5E7467]/70 hover:text-[#17332A]'
+          }`}
+        >
+          <User size={20} strokeWidth={currentTab === 'profile' ? 2.4 : 1.8} />
+          <span className={`text-[10px] mt-0.5 ${currentTab === 'profile' ? 'font-bold' : 'font-medium'}`}>
+            Profile
+          </span>
+        </button>
+      </nav>
+    </div>
   );
 };

@@ -5,10 +5,12 @@ import { parseFoodJsonFields, analyzePlate, type ItemWithFood } from '../lib/ayu
 export async function handleHealth(c: Context<{ Bindings: Env }>) {
   try {
     const result = await c.env.DB.prepare('SELECT count(*) as count FROM foods').first<{ count: number }>();
+    const visionConfigured = Boolean(c.env.GEMINI_API_KEY && c.env.GEMINI_API_KEY.trim().length > 0);
     return c.json({
       ok: true,
       service: 'ayurscan-api',
       food_count: result?.count ?? 0,
+      vision_ai_configured: visionConfigured,
       timestamp: new Date().toISOString()
     });
   } catch (err: unknown) {

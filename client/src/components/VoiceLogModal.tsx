@@ -33,7 +33,7 @@ export const VoiceLogModal: React.FC<VoiceLogModalProps> = ({
       const recognition = new SpeechRecognition();
       recognition.continuous = false;
       recognition.interimResults = true;
-      recognition.lang = 'en-IN'; // Optimized for Indian English & Hinglish accent
+      recognition.lang = 'en-IN';
 
       recognition.onstart = () => {
         setIsListening(true);
@@ -49,7 +49,6 @@ export const VoiceLogModal: React.FC<VoiceLogModalProps> = ({
       };
 
       recognition.onerror = (event: any) => {
-        console.warn('Speech recognition error:', event.error);
         if (event.error !== 'no-speech') {
           setRecognitionError(`Microphone notice: ${event.error}. You can also type below.`);
         }
@@ -61,8 +60,7 @@ export const VoiceLogModal: React.FC<VoiceLogModalProps> = ({
       };
 
       recognitionRef.current = recognition;
-    } catch (err) {
-      console.warn('SpeechRecognition init error:', err);
+    } catch {
       setSpeechSupported(false);
     }
 
@@ -115,82 +113,77 @@ export const VoiceLogModal: React.FC<VoiceLogModalProps> = ({
   ];
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex flex-col justify-end">
-      <div className="bg-[#FAF6F0] rounded-t-3xl max-w-md mx-auto w-full p-5 space-y-4 shadow-2xl animate-in slide-in-from-bottom duration-200">
-        {/* Header */}
+    <div className="fixed inset-0 z-50 bg-[#17332A]/60 backdrop-blur-xs flex items-end sm:items-center justify-center sm:p-4">
+      <div className="bg-[#F6F1E9] rounded-t-[28px] sm:rounded-[28px] max-w-lg w-full p-5 space-y-4 shadow-2xl border border-[#E6DFD3] animate-fade-slide-up">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Volume2 size={18} className="text-[#D96B27]" />
-            <h3 className="font-bold text-sm text-[#1B3830]">
-              Hinglish & English Voice Meal Logger
+            <Volume2 size={18} className="text-[#C85A28]" />
+            <h3 className="font-serif-editorial font-semibold text-base text-[#17332A]">
+              Hinglish &amp; English Voice Logger
             </h3>
           </div>
           <button
             onClick={onClose}
-            className="w-7 h-7 rounded-full bg-white text-gray-500 hover:text-black flex items-center justify-center shadow-xs"
+            aria-label="Close voice logger"
+            className="w-8 h-8 rounded-full bg-white text-[#5E7467] hover:text-[#17332A] flex items-center justify-center border border-[#E6DFD3]"
           >
             <X size={15} />
           </button>
         </div>
 
-        {/* Listening / Microphone CTA */}
-        <div className="bg-white p-5 rounded-2xl border border-[#1B3830]/10 shadow-xs text-center space-y-3">
+        <div className="bg-white p-5 rounded-[24px] border border-[#E6DFD3] shadow-xs text-center space-y-3">
           {speechSupported ? (
             <div className="relative inline-block">
               {isListening && (
-                <div className="absolute inset-0 rounded-full bg-[#D96B27] animate-ping opacity-40 scale-125" />
+                <div className="absolute inset-0 rounded-full bg-[#C85A28] animate-ping opacity-35 scale-125" />
               )}
               <button
                 onClick={toggleListening}
-                className={`w-18 h-18 rounded-full flex items-center justify-center text-white transition-all shadow-md relative z-10 active:scale-95 ${
-                  isListening
-                    ? 'bg-[#D96B27]'
-                    : 'bg-[#2F5D50] hover:bg-[#1B3830]'
+                className={`w-16 h-16 rounded-full flex items-center justify-center text-white transition-all shadow-md relative z-10 active:scale-95 ${
+                  isListening ? 'bg-[#C85A28]' : 'bg-[#17332A] hover:bg-[#234a3e]'
                 }`}
               >
-                {isListening ? <MicOff size={28} /> : <Mic size={28} />}
+                {isListening ? <MicOff size={26} /> : <Mic size={26} />}
               </button>
             </div>
           ) : (
-            <div className="w-14 h-14 rounded-full bg-amber-100 text-amber-800 flex items-center justify-center mx-auto">
+            <div className="w-14 h-14 rounded-full bg-[#FDF6E7] text-[#9E6E1B] flex items-center justify-center mx-auto">
               <MicOff size={24} />
             </div>
           )}
 
           <div>
-            <h4 className="text-xs font-bold text-[#1B3830]">
+            <h4 className="text-xs font-bold text-[#17332A]">
               {isListening ? 'Listening in Hindi & English...' : 'Tap Mic to Speak Meal'}
             </h4>
-            <p className="text-[11px] text-[#1B3830]/65 mt-0.5">
-              Say e.g. &ldquo;Do aloo paratha makkhan ke saath aur ek cup chai&rdquo;
+            <p className="text-[11px] text-[#5E7467] mt-0.5">
+              e.g. &ldquo;do aloo paratha makkhan ke saath aur ek cup masala chai&rdquo;
             </p>
           </div>
 
           {recognitionError && (
-            <p className="text-[10px] text-amber-700 bg-amber-50 p-1.5 rounded-lg border border-amber-200">
+            <p className="text-[11px] text-[#9E6E1B] bg-[#FDF6E7] p-2 rounded-xl border border-[#B88326]/30">
               {recognitionError}
             </p>
           )}
         </div>
 
-        {/* Transcript Input / Edit Field */}
         <div className="space-y-1.5">
-          <label className="block text-[11px] font-bold text-[#1B3830]/80">
-            Detected Transcript (Editable):
+          <label className="block text-[11px] font-bold text-[#17332A]">
+            Spoken or Typed Meal (Editable)
           </label>
           <textarea
             rows={2}
             value={transcript}
             onChange={(e) => setTranscript(e.target.value)}
-            placeholder="Speak above or type your dishes here..."
-            className="w-full p-2.5 bg-white rounded-xl border border-[#1B3830]/15 text-xs text-[#1B3830] focus:outline-none focus:border-[#2F5D50]"
+            placeholder="Speak above or type your Indian dishes here..."
+            className="w-full p-3 bg-white rounded-2xl border border-[#E6DFD3] text-xs text-[#17332A] focus:outline-none focus:border-[#17332A]"
           />
         </div>
 
-        {/* Quick Example Chips */}
-        <div className="space-y-1">
-          <span className="text-[10px] font-semibold text-[#1B3830]/60 block">
-            Or tap a popular Indian meal sample:
+        <div className="space-y-1.5">
+          <span className="text-[10px] font-semibold uppercase tracking-wider text-[#5E7467] block">
+            1-Tap Hinglish Samples
           </span>
           <div className="flex flex-wrap gap-1.5">
             {sampleChips.map((chip, idx) => (
@@ -200,7 +193,7 @@ export const VoiceLogModal: React.FC<VoiceLogModalProps> = ({
                   setTranscript(chip);
                   handleProcessTranscript(chip);
                 }}
-                className="text-[10px] bg-white hover:bg-[#E7EFEA] text-[#2F5D50] font-medium px-2 py-1 rounded-lg border border-[#2F5D50]/20 text-left transition-colors"
+                className="text-[11px] bg-white hover:bg-[#EDF4F0] text-[#17332A] font-medium px-2.5 py-1.5 rounded-full border border-[#E6DFD3] text-left transition-colors"
               >
                 &ldquo;{chip}&rdquo;
               </button>
@@ -208,18 +201,17 @@ export const VoiceLogModal: React.FC<VoiceLogModalProps> = ({
           </div>
         </div>
 
-        {/* Action Button */}
         <button
           onClick={() => handleProcessTranscript()}
           disabled={isSubmitting || !transcript.trim()}
-          className="w-full py-3 bg-[#2F5D50] hover:bg-[#1B3830] disabled:bg-gray-300 text-white font-bold text-xs rounded-xl shadow-md flex items-center justify-center gap-2 active:scale-98 transition-all"
+          className="w-full py-3.5 bg-[#17332A] hover:bg-[#234a3e] disabled:bg-gray-300 text-[#F6F1E9] font-bold text-xs rounded-full shadow-md flex items-center justify-center gap-2 active:scale-[0.98] transition-all"
         >
           {isSubmitting ? (
-            <span>Extracting Dishes & Portions...</span>
+            <span>Parsing Hinglish Meal...</span>
           ) : (
             <>
-              <Sparkles size={14} />
-              <span>Parse & Open Thali Analyzer</span>
+              <Sparkles size={14} className="text-[#C85A28]" />
+              <span>Parse &amp; Open Meal Analyzer</span>
               <ArrowRight size={14} />
             </>
           )}

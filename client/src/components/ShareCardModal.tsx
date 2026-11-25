@@ -1,6 +1,7 @@
-import React, { useRef } from 'react';
-import { X, Download, Share2, Sparkles, Flame, ShieldCheck } from 'lucide-react';
+import React from 'react';
+import { X, Download, Share2, Sparkles } from 'lucide-react';
 import type { AvatarStateRecord, UserRecord } from '../types';
+import { getBasePath } from '../lib/api';
 
 interface ShareCardModalProps {
   user: UserRecord | null;
@@ -13,87 +14,77 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
   avatar,
   onClose
 }) => {
-  const cardRef = useRef<HTMLDivElement | null>(null);
-
   const userName = user?.name || 'Ayurvedic Explorer';
   const prakriti = user?.prakriti_primary || 'balanced';
   const ojas = avatar?.ojas_score ?? 75;
-  const streak = avatar?.healthy_streak_days ?? 1;
+  const streak = avatar?.healthy_streak_days ?? 0;
   const aura = avatar?.thermal_aura || 'balanced';
 
   const handleDownload = () => {
-    // Generate high-res image via canvas
     const canvas = document.createElement('canvas');
     canvas.width = 600;
     canvas.height = 750;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    // Background gradient
     const grad = ctx.createLinearGradient(0, 0, 0, 750);
-    grad.addColorStop(0, '#2F5D50');
-    grad.addColorStop(1, '#1B3830');
+    grad.addColorStop(0, '#17332A');
+    grad.addColorStop(1, '#0F221C');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, 600, 750);
 
-    // Border
-    ctx.strokeStyle = '#D96B27';
+    ctx.strokeStyle = '#C85A28';
     ctx.lineWidth = 4;
     ctx.strokeRect(20, 20, 560, 710);
 
-    // Header Tagline
-    ctx.fillStyle = '#D96B27';
-    ctx.font = 'bold 16px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('AYURSCAN • AYURVEDIC AHARA INTELLIGENCE', 300, 70);
-
-    // User Name
-    ctx.fillStyle = '#FAF6F0';
-    ctx.font = 'bold 32px sans-serif';
-    ctx.fillText(userName, 300, 120);
-
-    // Prakriti Pill
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.15)';
-    ctx.roundRect(200, 140, 200, 32, 16);
-    ctx.fill();
-    ctx.fillStyle = '#FAF6F0';
+    ctx.fillStyle = '#C85A28';
     ctx.font = 'bold 15px sans-serif';
-    ctx.fillText(`${prakriti.toUpperCase()} CONSTITUTION`, 300, 162);
+    ctx.textAlign = 'center';
+    ctx.fillText('AYURSCAN · AYURVEDIC BODY & FOOD GUIDE', 300, 70);
 
-    // Avatar Orb in Center
+    ctx.fillStyle = '#F6F1E9';
+    ctx.font = 'bold 34px Georgia, serif';
+    ctx.fillText(userName, 300, 122);
+
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
     ctx.beginPath();
-    ctx.arc(300, 290, 80, 0, Math.PI * 2);
-    ctx.fillStyle = aura === 'hot' ? '#D96B27' : aura === 'cool' ? '#2B7A8B' : '#80B89D';
+    ctx.roundRect(190, 144, 220, 32, 16);
+    ctx.fill();
+    ctx.fillStyle = '#F6F1E9';
+    ctx.font = 'bold 14px sans-serif';
+    ctx.fillText(`${prakriti.toUpperCase()} PRAKRITI`, 300, 165);
+
+    ctx.beginPath();
+    ctx.arc(300, 290, 82, 0, Math.PI * 2);
+    ctx.fillStyle = aura === 'hot' ? '#C85A28' : aura === 'cool' ? '#1F6E7A' : '#5E7467';
     ctx.fill();
 
-    ctx.font = '64px sans-serif';
-    ctx.fillText(aura === 'hot' ? '🔥' : aura === 'cool' ? '❄️' : '🧘‍♂️', 300, 310);
+    ctx.font = '62px sans-serif';
+    ctx.fillText(aura === 'hot' ? '🔥' : aura === 'cool' ? '❄️' : '🧘‍♂️', 300, 312);
 
-    // Ojas Score Card
-    ctx.fillStyle = '#FAF6F0';
-    ctx.roundRect(60, 410, 480, 160, 20);
+    ctx.fillStyle = '#F6F1E9';
+    ctx.beginPath();
+    ctx.roundRect(60, 410, 480, 165, 22);
     ctx.fill();
 
-    ctx.fillStyle = '#1B3830';
-    ctx.font = 'bold 18px sans-serif';
+    ctx.fillStyle = '#17332A';
+    ctx.font = 'bold 18px Georgia, serif';
     ctx.textAlign = 'left';
-    ctx.fillText('Weekly Ayurvedic Balance', 90, 450);
+    ctx.fillText('Weekly Ayurvedic Vitality', 90, 450);
 
     ctx.font = '15px sans-serif';
-    ctx.fillText(`Vitality (Ojas): ${ojas} / 100`, 90, 485);
-    ctx.fillText(`Thermal Aura: ${aura.toUpperCase()}`, 90, 515);
-    ctx.fillText(`Healthy Eating Streak: ${streak} Days`, 90, 545);
+    ctx.fillText(`Ojas Vitality Score: ${ojas} / 100`, 90, 488);
+    ctx.fillText(`Thermal Aura: ${aura.toUpperCase()}`, 90, 518);
+    ctx.fillText(`Balanced Streak: ${streak} Days`, 90, 548);
 
-    // Footer
-    ctx.fillStyle = '#FAF6F0';
+    ctx.fillStyle = '#F6F1E9';
     ctx.font = '13px sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('Scanned & Balanced with AyurScan App', 300, 640);
+    ctx.fillText('mananbidawatka.xyz/ayurscan', 300, 645);
     ctx.font = '11px sans-serif';
-    ctx.fillStyle = 'rgba(250, 246, 240, 0.7)';
-    ctx.fillText('Pure Indian Nutrition • Zero Viruddha Ahara Clashes', 300, 665);
+    ctx.fillStyle = 'rgba(246, 241, 233, 0.7)';
+    ctx.fillText('ICMR-NIN Nutrition · Classical Dravyaguna · Viruddha Ahara Guard', 300, 670);
 
-    // Download trigger
     const link = document.createElement('a');
     link.download = `ayurscan-${userName.toLowerCase().replace(/\s+/g, '-')}-card.png`;
     link.href = canvas.toDataURL('image/png');
@@ -101,15 +92,16 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
   };
 
   const handleShare = async () => {
+    const shareUrl = `${window.location.origin}${getBasePath()}/`;
     if (navigator.share) {
       try {
         await navigator.share({
-          title: `My Ayurvedic Health Card — ${userName}`,
-          text: `I have maintained an Ojas score of ${ojas}/100 and a ${streak}-day healthy eating streak with AyurScan!`,
-          url: window.location.origin
+          title: `My Ayurvedic Vitality Card — ${userName}`,
+          text: `My Ojas Vitality score is ${ojas}/100 (${prakriti} Prakriti) on AyurScan!`,
+          url: shareUrl
         });
       } catch {
-        // user cancelled
+        // cancelled
       }
     } else {
       handleDownload();
@@ -117,72 +109,70 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex flex-col justify-end">
-      <div className="bg-[#FAF6F0] rounded-t-3xl max-w-md mx-auto w-full p-5 space-y-4 shadow-2xl animate-in slide-in-from-bottom duration-200">
+    <div className="fixed inset-0 z-50 bg-[#17332A]/65 backdrop-blur-xs flex items-end sm:items-center justify-center sm:p-4">
+      <div className="bg-[#F6F1E9] rounded-t-[28px] sm:rounded-[28px] max-w-md w-full p-5 space-y-4 shadow-2xl border border-[#E6DFD3] animate-fade-slide-up">
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-1.5 text-xs font-bold text-[#2F5D50]">
-            <Sparkles size={16} />
-            <span>Shareable Health Card</span>
+          <div className="flex items-center gap-2 text-xs font-bold text-[#17332A]">
+            <Sparkles size={16} className="text-[#C85A28]" />
+            <span className="font-serif-editorial text-base">Shareable Vitality Card</span>
           </div>
           <button
             onClick={onClose}
-            className="w-7 h-7 rounded-full bg-white text-gray-500 hover:text-black flex items-center justify-center shadow-xs"
+            aria-label="Close share card"
+            className="w-8 h-8 rounded-full bg-white text-[#5E7467] hover:text-[#17332A] flex items-center justify-center border border-[#E6DFD3]"
           >
             <X size={15} />
           </button>
         </div>
 
-        {/* Visual Preview Card */}
-        <div
-          ref={cardRef}
-          className="bg-gradient-to-b from-[#2F5D50] to-[#1B3830] text-[#FAF6F0] rounded-2xl p-5 shadow-lg space-y-4 text-center border-2 border-[#D96B27]/40 relative overflow-hidden"
-        >
+        <div className="bg-gradient-to-b from-[#17332A] to-[#0F221C] text-[#F6F1E9] rounded-[24px] p-5 shadow-lg space-y-4 text-center border border-[#C85A28]/40">
           <div>
-            <span className="text-[10px] font-bold tracking-widest text-[#D96B27] uppercase">
-              AyurScan • Weekly Vitality
+            <span className="text-[10px] font-bold tracking-widest text-[#C85A28] uppercase">
+              AyurScan · Weekly Vitality
             </span>
-            <h3 className="text-xl font-extrabold text-[#FAF6F0] mt-0.5">{userName}</h3>
-            <span className="inline-block mt-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-white/15 text-[#FAF6F0] capitalize">
+            <h3 className="font-serif-editorial text-2xl font-semibold text-[#F6F1E9] mt-0.5">
+              {userName}
+            </h3>
+            <span className="inline-block mt-1 text-[11px] font-semibold px-3 py-0.5 rounded-full bg-white/10 text-[#F6F1E9] capitalize">
               {prakriti} Constitution
             </span>
           </div>
 
-          <div className="w-20 h-20 rounded-full bg-white/10 mx-auto flex items-center justify-center text-3xl shadow-inner border border-white/20">
+          <div className="w-20 h-20 rounded-full bg-white/10 mx-auto flex items-center justify-center text-3xl shadow-inner border border-white/15">
             {aura === 'hot' ? '🔥' : aura === 'cool' ? '❄️' : '🧘‍♂️'}
           </div>
 
-          <div className="bg-white text-[#1B3830] p-3 rounded-xl text-left space-y-1 text-xs">
+          <div className="bg-[#F6F1E9] text-[#17332A] p-3.5 rounded-2xl text-left space-y-1.5 text-xs">
             <div className="flex justify-between">
-              <span className="text-gray-600">Vitality (Ojas):</span>
-              <strong className="text-[#2F5D50]">{ojas}/100</strong>
+              <span className="text-[#5E7467]">Vitality (Ojas)</span>
+              <strong className="font-bold">{ojas} / 100</strong>
             </div>
             <div className="flex justify-between">
-              <span className="text-gray-600">Thermal Aura:</span>
+              <span className="text-[#5E7467]">Thermal Aura</span>
               <strong className="capitalize">{aura}</strong>
             </div>
             <div className="flex justify-between">
-              <span className="text-gray-600">Healthy Streak:</span>
+              <span className="text-[#5E7467]">Balanced Streak</span>
               <strong>{streak} Days</strong>
             </div>
           </div>
 
-          <p className="text-[10px] text-white/70">
-            Balanced Ahara • Zero Viruddha Food Clashes • ayurscan.app
+          <p className="text-[10px] text-[#F6F1E9]/65">
+            Balanced Ahara · Zero Viruddha Clashes · mananbidawatka.xyz/ayurscan
           </p>
         </div>
 
-        {/* Share & Download Buttons */}
-        <div className="grid grid-cols-2 gap-2 text-xs">
+        <div className="grid grid-cols-2 gap-2.5 text-xs">
           <button
             onClick={handleDownload}
-            className="py-3 bg-[#FAF6F0] hover:bg-[#E7EFEA] text-[#2F5D50] border border-[#2F5D50]/30 font-bold rounded-xl flex items-center justify-center gap-1.5 shadow-xs"
+            className="py-3 bg-white hover:bg-[#FAF7F2] text-[#17332A] border border-[#E6DFD3] font-bold rounded-full flex items-center justify-center gap-1.5 shadow-xs active:scale-98 transition-all"
           >
             <Download size={15} />
             <span>Download PNG</span>
           </button>
           <button
             onClick={handleShare}
-            className="py-3 bg-[#D96B27] hover:bg-[#C25A1D] text-white font-bold rounded-xl shadow-md flex items-center justify-center gap-1.5"
+            className="py-3 bg-[#C85A28] hover:bg-[#b24d20] text-white font-bold rounded-full shadow-md flex items-center justify-center gap-1.5 active:scale-98 transition-all"
           >
             <Share2 size={15} />
             <span>Share Card</span>

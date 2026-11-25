@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Flame, Sparkles, Sliders, ShieldCheck } from 'lucide-react';
+import { Sliders, Sparkles, Flame, Snowflake, Leaf } from 'lucide-react';
 import type { PrakritiType } from '../types';
 
 interface AyurAvatarProps {
@@ -21,297 +21,345 @@ export const AyurAvatar: React.FC<AyurAvatarProps> = ({
   physiqueIndex = 0,
   prakritiPrimary = 'balanced',
   userName = 'Explorer',
-  healthyStreakDays = 1,
+  healthyStreakDays = 0,
   statusNarrative,
   onRetakeQuiz
 }) => {
-  // Interactive preview simulator mode state
   const [previewMode, setPreviewMode] = useState<boolean>(false);
-  const [simAura, setSimAura] = useState<typeof thermalAura>(thermalAura);
-  const [simMood, setSimMood] = useState<typeof shortTermMood>(shortTermMood);
-  const [simPhysique, setSimPhysique] = useState<number>(physiqueIndex);
+  const [shiftValue, setShiftValue] = useState<number>(20); // 0 = Radiant Streak ... 100 = Heavy/Heating Surplus
 
-  const activeAura = previewMode ? simAura : thermalAura;
-  const activeMood = previewMode ? simMood : shortTermMood;
-  const activePhysique = previewMode ? simPhysique : physiqueIndex;
+  // Derive preview state smoothly from slider
+  const getSimulatedState = (val: number) => {
+    if (val <= 25) {
+      return {
+        aura: 'balanced' as const,
+        mood: 'radiant' as const,
+        ojas: 92,
+        physique: -2
+      };
+    }
+    if (val <= 50) {
+      return {
+        aura: 'cool' as const,
+        mood: 'balanced' as const,
+        ojas: 78,
+        physique: 0
+      };
+    }
+    if (val <= 75) {
+      return {
+        aura: 'warm' as const,
+        mood: 'warm_agitated' as const,
+        ojas: 64,
+        physique: 4.5
+      };
+    }
+    return {
+      aura: 'hot' as const,
+      mood: 'sluggish_heavy' as const,
+      ojas: 51,
+      physique: 8.5
+    };
+  };
 
-  // Aura colors & glow animations
+  const sim = getSimulatedState(shiftValue);
+  const activeAura = previewMode ? sim.aura : thermalAura;
+  const activeMood = previewMode ? sim.mood : shortTermMood;
+  const activeOjas = previewMode ? sim.ojas : ojasScore;
+  const activePhysique = previewMode ? sim.physique : physiqueIndex;
+
   const getAuraStyles = () => {
     switch (activeAura) {
       case 'hot':
         return {
-          glow: '#D96B27',
-          pulseClass: 'animate-ping opacity-30',
-          ringColor: 'stroke-[#D96B27]',
-          label: 'Hot / Ushna Load',
-          pillBg: 'bg-red-100 text-red-800'
+          outerBg: 'rgba(200, 90, 40, 0.22)',
+          innerBg: 'rgba(200, 90, 40, 0.34)',
+          ringStroke: '#C85A28',
+          badgeBg: 'bg-[#FCF0EB] text-[#C85A28] border-[#C85A28]/25',
+          label: 'Ushna · Elevated Heat',
+          icon: Flame
         };
       case 'warm':
         return {
-          glow: '#F2C94C',
-          pulseClass: 'animate-pulse opacity-40',
-          ringColor: 'stroke-amber-400',
-          label: 'Warming',
-          pillBg: 'bg-amber-100 text-amber-800'
+          outerBg: 'rgba(184, 131, 38, 0.20)',
+          innerBg: 'rgba(200, 90, 40, 0.22)',
+          ringStroke: '#B88326',
+          badgeBg: 'bg-[#FDF6E7] text-[#9E6E1B] border-[#B88326]/30',
+          label: 'Warming Aura',
+          icon: Flame
         };
       case 'cool':
         return {
-          glow: '#2B7A8B',
-          pulseClass: 'animate-pulse opacity-40',
-          ringColor: 'stroke-[#2B7A8B]',
-          label: 'Cooling / Sheeta',
-          pillBg: 'bg-teal-100 text-teal-800'
+          outerBg: 'rgba(31, 110, 122, 0.18)',
+          innerBg: 'rgba(31, 110, 122, 0.28)',
+          ringStroke: '#1F6E7A',
+          badgeBg: 'bg-[#EAF4F6] text-[#1F6E7A] border-[#1F6E7A]/25',
+          label: 'Sheeta · Cooling',
+          icon: Snowflake
         };
       default:
         return {
-          glow: '#80B89D',
-          pulseClass: 'animate-pulse opacity-30',
-          ringColor: 'stroke-[#2F5D50]',
-          label: 'Balanced Energy',
-          pillBg: 'bg-[#E7EFEA] text-[#2F5D50]'
+          outerBg: 'rgba(94, 116, 103, 0.16)',
+          innerBg: 'rgba(184, 131, 38, 0.18)',
+          ringStroke: '#17332A',
+          badgeBg: 'bg-[#EDF4F0] text-[#17332A] border-[#5E7467]/30',
+          label: 'Sattvic Equilibrium',
+          icon: Leaf
         };
     }
   };
 
   const auraInfo = getAuraStyles();
+  const AuraIcon = auraInfo.icon;
 
   // Dynamic torso curvature based on physiqueIndex (-10 to +10)
-  // Base torso width: 50 + physiqueIndex * 1.5
-  const torsoWidth = Math.max(38, Math.min(68, 52 + activePhysique * 1.4));
+  const torsoWidth = Math.max(40, Math.min(68, 52 + activePhysique * 1.4));
+  const moodLabel = activeMood.replace('_', ' ');
 
   return (
-    <div className="bg-white rounded-3xl p-4 border border-[#1B3830]/10 shadow-sm space-y-3.5 relative overflow-hidden">
-      {/* Top Details Header */}
-      <div className="flex items-start justify-between">
+    <div className="bg-white rounded-[28px] p-5 border border-[#E6DFD3] shadow-[0_8px_30px_rgb(31,45,38,0.04)] flex flex-col justify-between space-y-4 relative overflow-hidden">
+      {/* Subtle top-left editorial wash */}
+      <div
+        className="absolute -top-24 -right-24 w-56 h-56 rounded-full pointer-events-none blur-3xl opacity-45"
+        style={{ backgroundColor: auraInfo.outerBg }}
+      />
+
+      {/* Top Metadata Header */}
+      <div className="relative z-10 flex items-start justify-between gap-2">
         <div>
-          <div className="flex items-center gap-1.5">
-            <h3 className="font-bold text-sm text-[#1B3830]">
-              {userName}&apos;s Ayurvedic Avatar
-            </h3>
-            <span className="text-[10px] font-bold px-1.5 py-0.2 rounded bg-[#FAF6F0] text-[#D96B27] border border-[#D96B27]/30 capitalize">
-              {prakritiPrimary}
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="text-[10px] font-bold uppercase tracking-widest text-[#5E7467]">
+              Body Vitality Twin
+            </span>
+            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#F6F1E9] text-[#17332A] border border-[#E6DFD3] capitalize">
+              {prakritiPrimary} Prakriti
             </span>
           </div>
-          <p className="text-[11px] text-[#1B3830]/70 mt-0.5">
-            48h Thermal Aura: <strong className="capitalize">{activeAura}</strong> • Streak:{' '}
-            <strong className="text-[#2F5D50]">{healthyStreakDays} days</strong>
-          </p>
+          <h3 className="font-serif-editorial text-lg font-semibold text-[#17332A] mt-0.5">
+            {userName}&apos;s Aura
+          </h3>
         </div>
 
-        <button
-          onClick={() => setPreviewMode(!previewMode)}
-          className={`px-2 py-1 rounded-xl text-[10px] font-bold flex items-center gap-1 transition-colors border ${
-            previewMode
-              ? 'bg-[#D96B27] text-white border-[#D96B27]'
-              : 'bg-[#FAF6F0] text-[#1B3830]/70 border-[#1B3830]/10 hover:bg-[#E7EFEA]'
-          }`}
-        >
-          <Sliders size={12} />
-          <span>{previewMode ? 'Exit Test' : 'Test Shift'}</span>
-        </button>
+        <div className="flex items-center gap-1.5">
+          <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-[#F6F1E9] text-[#17332A] border border-[#E6DFD3]">
+            {healthyStreakDays}d Streak
+          </span>
+        </div>
       </div>
 
-      {/* Hero Visual: Parametric 60-FPS SVG Animated Avatar */}
-      <div className="relative flex flex-col items-center justify-center py-2">
-        {/* Glowing Aura Outer Ripple */}
+      {/* Concentric Avatar Stage */}
+      <div className="relative flex flex-col items-center justify-center py-3">
+        {/* Outer Breathing Aura Halo */}
         <div
-          className={`absolute w-44 h-44 rounded-full filter blur-xl ${auraInfo.pulseClass}`}
-          style={{ backgroundColor: auraInfo.glow }}
+          className="absolute w-52 h-52 rounded-full blur-2xl animate-aura-pulse pointer-events-none"
+          style={{ backgroundColor: auraInfo.outerBg }}
+        />
+        {/* Inner Concentrated Aura Halo */}
+        <div
+          className="absolute w-36 h-36 rounded-full blur-xl animate-aura-pulse pointer-events-none"
+          style={{ backgroundColor: auraInfo.innerBg, animationDelay: '0.9s' }}
         />
 
-        {/* SVG Avatar Graphic */}
-        <svg
-          viewBox="0 0 200 200"
-          className="w-40 h-40 relative z-10 transition-all duration-300"
-        >
+        {/* Expressive 60-FPS Parametric SVG Avatar */}
+        <svg viewBox="0 0 220 220" className="w-48 h-48 relative z-10 transition-all duration-300">
           <defs>
-            <linearGradient id="avatarSkin" x1="0%" y1="0%" x2="0%" y2="100%">
-              <stop offset="0%" stop-color="#FFDFC4" />
-              <stop offset="100%" stop-color="#F0B58D" />
+            <linearGradient id="editorialSkin" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stopColor="#FFE2C8" />
+              <stop offset="100%" stopColor="#EBB086" />
             </linearGradient>
-            <linearGradient id="robes" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stop-color="#2F5D50" />
-              <stop offset="100%" stop-color="#1B3830" />
+            <linearGradient id="editorialRobes" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#1F4438" />
+              <stop offset="100%" stopColor="#11261F" />
             </linearGradient>
           </defs>
 
-          {/* Ojas Energy Ring (0-100) */}
+          {/* Subtle Lotus Mandala Background */}
           <circle
-            cx="100"
-            cy="100"
-            r="88"
+            cx="110"
+            cy="110"
+            r="96"
             fill="none"
-            stroke="#1B3830"
-            strokeWidth="3"
-            strokeOpacity="0.08"
-          />
-          <circle
-            cx="100"
-            cy="100"
-            r="88"
-            fill="none"
-            className={auraInfo.ringColor}
-            strokeWidth="3.5"
-            strokeDasharray={2 * Math.PI * 88}
-            strokeDashoffset={2 * Math.PI * 88 * (1 - ojasScore / 100)}
-            strokeLinecap="round"
-            transform="rotate(-90 100 100)"
+            stroke="#E6DFD3"
+            strokeWidth="1.2"
+            strokeDasharray="4 6"
           />
 
-          {/* Shoulders & Robes (Morphs with physiqueIndex) */}
+          {/* Ojas Score Circular Track */}
+          <circle
+            cx="110"
+            cy="110"
+            r="88"
+            fill="none"
+            stroke="#F0E9DC"
+            strokeWidth="4.5"
+          />
+          <circle
+            cx="110"
+            cy="110"
+            r="88"
+            fill="none"
+            stroke={auraInfo.ringStroke}
+            strokeWidth="4.5"
+            strokeDasharray={2 * Math.PI * 88}
+            strokeDashoffset={2 * Math.PI * 88 * (1 - activeOjas / 100)}
+            strokeLinecap="round"
+            transform="rotate(-90 110 110)"
+            className="transition-all duration-500"
+          />
+
+          {/* Shoulders & Silhouette (Smoothly Morphs with Physique Index) */}
           <path
-            d={`M ${100 - torsoWidth} 175 Q 100 145 ${100 + torsoWidth} 175 L ${
-              100 + torsoWidth + 8
-            } 200 L ${100 - torsoWidth - 8} 200 Z`}
-            fill="url(#robes)"
+            d={`M ${110 - torsoWidth} 182 Q 110 146 ${110 + torsoWidth} 182 L ${
+              110 + torsoWidth + 6
+            } 198 Q 110 205 ${110 - torsoWidth - 6} 198 Z`}
+            fill="url(#editorialRobes)"
+            className="transition-all duration-300"
+          />
+          {/* Saffron Angavastram Sash */}
+          <path
+            d={`M ${110 - torsoWidth * 0.45} 166 Q 110 182 ${110 + torsoWidth * 0.45} 166`}
+            fill="none"
+            stroke="#C85A28"
+            strokeWidth="3.5"
+            strokeLinecap="round"
+            opacity="0.85"
           />
 
           {/* Neck */}
-          <rect x="94" y="115" width="12" height="15" rx="3" fill="url(#avatarSkin)" />
+          <rect x="103" y="122" width="14" height="18" rx="4" fill="url(#editorialSkin)" />
 
           {/* Head */}
-          <circle cx="100" cy="85" r="32" fill="url(#avatarSkin)" />
+          <circle cx="110" cy="92" r="34" fill="url(#editorialSkin)" />
 
           {/* Hair / Topknot */}
-          <path
-            d="M 72 80 C 72 50 128 50 128 80 C 122 65 78 65 72 80 Z"
-            fill="#2C1810"
-          />
-          <circle cx="100" cy="50" r="10" fill="#2C1810" />
+          <path d="M 80 86 C 80 54 140 54 140 86 C 133 70 87 70 80 86 Z" fill="#23140E" />
+          <circle cx="110" cy="54" r="10.5" fill="#23140E" />
 
-          {/* Face Elements depending on activeMood */}
+          {/* Facial Expressions */}
           {activeMood === 'radiant' && (
             <>
-              {/* Smiling Eyes */}
-              <path d="M 87 82 Q 91 78 95 82" stroke="#2C1810" strokeWidth="2.2" fill="none" />
-              <path d="M 105 82 Q 109 78 113 82" stroke="#2C1810" strokeWidth="2.2" fill="none" />
-              {/* Smile */}
-              <path d="M 91 97 Q 100 106 109 97" stroke="#2C1810" strokeWidth="2.2" fill="none" />
-              {/* Golden Tilak */}
-              <circle cx="100" cy="72" r="2.5" fill="#D96B27" />
+              <path d="M 96 89 Q 100 84 104 89" stroke="#23140E" strokeWidth="2.3" strokeLinecap="round" fill="none" />
+              <path d="M 116 89 Q 120 84 124 89" stroke="#23140E" strokeWidth="2.3" strokeLinecap="round" fill="none" />
+              <path d="M 100 104 Q 110 113 120 104" stroke="#23140E" strokeWidth="2.3" strokeLinecap="round" fill="none" />
+              <circle cx="110" cy="78" r="2.6" fill="#C85A28" />
             </>
           )}
 
           {activeMood === 'balanced' && (
             <>
-              {/* Peaceful Eyes */}
-              <path d="M 87 83 Q 91 80 95 83" stroke="#2C1810" strokeWidth="2" fill="none" />
-              <path d="M 105 83 Q 109 80 113 83" stroke="#2C1810" strokeWidth="2" fill="none" />
-              {/* Gentle Smile */}
-              <path d="M 93 96 Q 100 102 107 96" stroke="#2C1810" strokeWidth="2" fill="none" />
-              {/* Tilak */}
-              <circle cx="100" cy="72" r="2" fill="#D96B27" opacity="0.8" />
+              <path d="M 96 90 Q 100 86.5 104 90" stroke="#23140E" strokeWidth="2.1" strokeLinecap="round" fill="none" />
+              <path d="M 116 90 Q 120 86.5 124 90" stroke="#23140E" strokeWidth="2.1" strokeLinecap="round" fill="none" />
+              <path d="M 102 104 Q 110 109.5 118 104" stroke="#23140E" strokeWidth="2.1" strokeLinecap="round" fill="none" />
+              <circle cx="110" cy="78" r="2.2" fill="#B88326" />
             </>
           )}
 
           {activeMood === 'warm_agitated' && (
             <>
-              {/* Open Alert Eyes & Furrowed Brows */}
-              <path d="M 86 78 L 95 82" stroke="#2C1810" strokeWidth="2" fill="none" />
-              <path d="M 114 78 L 105 82" stroke="#2C1810" strokeWidth="2" fill="none" />
-              <circle cx="91" cy="84" r="2.5" fill="#2C1810" />
-              <circle cx="109" cy="84" r="2.5" fill="#2C1810" />
-              {/* Rosy Cheeks (Pitta heat) */}
-              <circle cx="83" cy="91" r="5" fill="#E0533C" opacity="0.45" />
-              <circle cx="117" cy="91" r="5" fill="#E0533C" opacity="0.45" />
-              {/* Straight Mouth */}
-              <line x1="94" y1="97" x2="106" y2="97" stroke="#2C1810" strokeWidth="2" />
+              <path d="M 95 84 L 104 88" stroke="#23140E" strokeWidth="2.1" strokeLinecap="round" fill="none" />
+              <path d="M 125 84 L 116 88" stroke="#23140E" strokeWidth="2.1" strokeLinecap="round" fill="none" />
+              <circle cx="100" cy="91" r="2.5" fill="#23140E" />
+              <circle cx="120" cy="91" r="2.5" fill="#23140E" />
+              <circle cx="91" cy="98" r="5.5" fill="#C85A28" opacity="0.4" />
+              <circle cx="129" cy="98" r="5.5" fill="#C85A28" opacity="0.4" />
+              <line x1="103" y1="105" x2="117" y2="105" stroke="#23140E" strokeWidth="2.1" strokeLinecap="round" />
             </>
           )}
 
           {activeMood === 'sluggish_heavy' && (
             <>
-              {/* Heavy Drowsy Eyelids */}
-              <path d="M 87 84 Q 91 87 95 84" stroke="#2C1810" strokeWidth="2.2" fill="none" />
-              <path d="M 105 84 Q 109 87 113 84" stroke="#2C1810" strokeWidth="2.2" fill="none" />
-              {/* Slightly drooped mouth */}
-              <path d="M 93 99 Q 100 96 107 99" stroke="#2C1810" strokeWidth="2" fill="none" />
+              <path d="M 96 91 Q 100 94.5 104 91" stroke="#23140E" strokeWidth="2.2" strokeLinecap="round" fill="none" />
+              <path d="M 116 91 Q 120 94.5 124 91" stroke="#23140E" strokeWidth="2.2" strokeLinecap="round" fill="none" />
+              <path d="M 102 107 Q 110 103.5 118 107" stroke="#23140E" strokeWidth="2.1" strokeLinecap="round" fill="none" />
             </>
           )}
 
           {activeMood === 'dry_restless' && (
             <>
-              {/* Wide Alert Vata Eyes */}
-              <circle cx="91" cy="82" r="3" fill="#2C1810" />
-              <circle cx="109" cy="82" r="3" fill="#2C1810" />
-              {/* High eyebrows */}
-              <path d="M 86 76 Q 91 73 96 76" stroke="#2C1810" strokeWidth="1.8" fill="none" />
-              <path d="M 104 76 Q 109 73 114 76" stroke="#2C1810" strokeWidth="1.8" fill="none" />
-              <line x1="95" y1="97" x2="105" y2="97" stroke="#2C1810" strokeWidth="1.8" />
+              <circle cx="100" cy="90" r="2.8" fill="#23140E" />
+              <circle cx="120" cy="90" r="2.8" fill="#23140E" />
+              <path d="M 95 83 Q 100 79.5 105 83" stroke="#23140E" strokeWidth="1.9" fill="none" />
+              <path d="M 115 83 Q 120 79.5 125 83" stroke="#23140E" strokeWidth="1.9" fill="none" />
+              <line x1="104" y1="105" x2="116" y2="105" stroke="#23140E" strokeWidth="1.9" strokeLinecap="round" />
             </>
           )}
         </svg>
 
-        {/* Central Vitality (Ojas) Badge */}
-        <div className="mt-1 flex items-center gap-2">
-          <span className="text-xs font-bold text-[#1B3830]">
-            Vitality (Ojas): <strong className="text-[#2F5D50]">{ojasScore}/100</strong>
-          </span>
-          <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${auraInfo.pillBg}`}>
-            {auraInfo.label}
-          </span>
+        {/* Score & Pill Summary */}
+        <div className="relative z-10 text-center -mt-1 space-y-2">
+          <div className="flex items-baseline justify-center gap-1.5">
+            <span className="font-serif-editorial text-3xl font-semibold text-[#17332A]">
+              {activeOjas}
+            </span>
+            <span className="text-xs font-semibold text-[#5E7467]">/ 100 Ojas Vitality</span>
+          </div>
+
+          <div className="flex items-center justify-center gap-1.5 flex-wrap">
+            <span className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${auraInfo.badgeBg}`}>
+              <AuraIcon size={12} />
+              {auraInfo.label}
+            </span>
+            <span className="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-[#F6F1E9] text-[#17332A] border border-[#E6DFD3] capitalize">
+              {moodLabel}
+            </span>
+          </div>
         </div>
       </div>
 
-      {/* Narrative Status Line */}
+      {/* Narrative Quote */}
       {statusNarrative && !previewMode && (
-        <p className="text-[11px] text-[#1B3830]/80 bg-[#FAF6F0] p-2.5 rounded-2xl italic border border-[#1B3830]/5 text-center leading-relaxed">
+        <p className="text-xs text-[#17332A]/80 bg-[#F6F1E9] px-3.5 py-2.5 rounded-2xl border border-[#E6DFD3] leading-relaxed text-center italic">
           &ldquo;{statusNarrative}&rdquo;
         </p>
       )}
 
-      {/* Interactive Avatar Test Panel (Demonstrates State Machine Without Dirtying DB) */}
-      {previewMode && (
-        <div className="bg-[#FAF6F0] p-3 rounded-2xl border border-[#D96B27]/30 space-y-2.5 animate-in fade-in duration-150">
-          <div className="flex items-center justify-between text-xs font-bold text-[#D96B27]">
-            <span>Avatar State Simulator</span>
-            <span className="text-[10px] text-gray-500 font-normal">Preview Only</span>
-          </div>
+      {/* Interactive Preview Shift Pill Slider */}
+      <div className="pt-2 border-t border-[#E6DFD3] space-y-2">
+        <div className="flex items-center justify-between">
+          <button
+            type="button"
+            onClick={() => setPreviewMode(!previewMode)}
+            className={`text-[11px] font-semibold px-3 py-1 rounded-full flex items-center gap-1.5 transition-all ${
+              previewMode
+                ? 'bg-[#17332A] text-[#F6F1E9] shadow-xs'
+                : 'bg-[#F6F1E9] text-[#17332A] hover:bg-[#ECE5D8] border border-[#E6DFD3]'
+            }`}
+          >
+            <Sliders size={12} />
+            <span>{previewMode ? 'Reset to Live Avatar' : 'Preview Avatar Shift'}</span>
+          </button>
 
-          <div className="grid grid-cols-4 gap-1 text-[10px]">
+          {onRetakeQuiz && (
             <button
-              onClick={() => {
-                setSimAura('balanced');
-                setSimMood('radiant');
-                setSimPhysique(0);
-              }}
-              className="p-1 bg-white hover:bg-emerald-50 rounded-lg text-emerald-800 font-semibold border"
+              type="button"
+              onClick={onRetakeQuiz}
+              className="text-[11px] font-semibold text-[#C85A28] hover:underline flex items-center gap-1"
             >
-              Radiant
+              <Sparkles size={12} />
+              <span>Prakriti Quiz</span>
             </button>
-            <button
-              onClick={() => {
-                setSimAura('hot');
-                setSimMood('warm_agitated');
-                setSimPhysique(4);
-              }}
-              className="p-1 bg-white hover:bg-red-50 rounded-lg text-red-800 font-semibold border"
-            >
-              Pitta Heat
-            </button>
-            <button
-              onClick={() => {
-                setSimAura('cool');
-                setSimMood('sluggish_heavy');
-                setSimPhysique(7);
-              }}
-              className="p-1 bg-white hover:bg-teal-50 rounded-lg text-teal-800 font-semibold border"
-            >
-              Kapha Load
-            </button>
-            <button
-              onClick={() => {
-                setSimAura('balanced');
-                setSimMood('dry_restless');
-                setSimPhysique(-3);
-              }}
-              className="p-1 bg-white hover:bg-purple-50 rounded-lg text-purple-800 font-semibold border"
-            >
-              Vata Dry
-            </button>
-          </div>
+          )}
         </div>
-      )}
+
+        {previewMode && (
+          <div className="bg-[#F6F1E9] p-3 rounded-2xl border border-[#E6DFD3] space-y-1.5 animate-fade-slide-up">
+            <input
+              type="range"
+              min={0}
+              max={100}
+              value={shiftValue}
+              onChange={(e) => setShiftValue(Number(e.target.value))}
+              aria-label="Preview Avatar Shift"
+              className="w-full accent-[#17332A] cursor-pointer"
+            />
+            <div className="flex justify-between text-[10px] font-semibold text-[#5E7467]">
+              <span>✨ Balanced Streak</span>
+              <span>⚖️ Neutral</span>
+              <span>🔥 Heavy / Heating</span>
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   );
 };

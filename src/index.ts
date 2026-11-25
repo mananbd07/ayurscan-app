@@ -65,7 +65,7 @@ app.get('/api/avatar', handleGetAvatar);
 app.post('/api/voice-log', handleVoiceLog);
 app.get('/api/dashboard/today', handleGetTodayDashboard);
 
-// Fallback to Cloudflare Static Assets for SPA frontend (PWA shell)
+// Fallback inside Hono app
 app.all('*', async (c) => {
   if (c.env.ASSETS) {
     return c.env.ASSETS.fetch(c.req.raw);
@@ -73,4 +73,59 @@ app.all('*', async (c) => {
   return c.text('Not Found', 404);
 });
 
-export default app;
+const SUBPATH_PREFIX = '/ayurscan';
+
+export default {
+  async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+    const url = new URL(request.url);
+
+    // Redirect bare /ayurscan -> /ayurscan/ so relative ./assets/ & ./manifest.webmanifest resolve cleanly
+    if (url.pathname === SUBPATH_PREFIX) {
+      return new Response(null, {
+        status: 301,
+        headers: {
+          Location: `${url.origin}${SUBPATH_PREFIX}/${url.search}`
+        }
+      });
+    }
+
+    let rewrittenUrl = url;
+    let rewrittenReq = request;
+
+    // Strip /ayurscan prefix cleanly for dual-mode subpath support
+    if (url.pathname.startsWith(`${SUBPATH_PREFIX}/`)) {
+      const strippedPath = url.pathname.slice(SUBPATH_PREFIX.length) || '/';
+      rewrittenUrl = new URL(url.toString());
+      rewrittenUrl.pathname = strippedPath;
+      rewrittenReq = new Request(rewrittenUrl.toString(), request);
+    }
+
+    const path = rewrittenUrl.pathname;
+
+    // Route API and R2 image endpoints through root Hono app
+    if (path.startsWith('/api/') || path === '/api' || path.startsWith('/images/')) {
+      return app.fetch(rewrittenReq, env, ctx);
+    }
+
+    // Serve static assets with SPA navigation fallback
+    if (env.ASSETS) {
+      const assetRes = await env.ASSETS.fetch(rewrittenReq);
+      if (assetRes.status === 404) {
+        const lastSegment = path.split('/').pop() || '';
+        const isNavigationRoute = !lastSegment.includes('.');
+        if (isNavigationRoute && (rewrittenReq.method === 'GET' || rewrittenReq.method === 'HEAD')) {
+          const indexUrl = new URL('/index.html', rewrittenUrl);
+          return env.ASSETS.fetch(
+            new Request(indexUrl.toString(), {
+              method: rewrittenReq.method,
+              headers: rewrittenReq.headers
+            })
+          );
+        }
+      }
+      return assetRes;
+    }
+
+    return app.fetch(rewrittenReq, env, ctx);
+  }
+};

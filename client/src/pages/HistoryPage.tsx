@@ -1,18 +1,15 @@
 import React, { useState, useEffect } from 'react';
 import {
   History,
-  Flame,
-  Calendar,
   Share2,
   Trash2,
   AlertTriangle,
-  Clock,
-  Sparkles
+  Clock
 } from 'lucide-react';
 import type { MealLog, UserRecord, AvatarStateRecord } from '../types';
-import { getMeals, deleteMeal, getAuthMe, getTodayDashboard } from '../lib/api';
-import { ViryaPill } from '../components/ViryaPill';
+import { getMeals, deleteMeal, getAuthMe, getTodayDashboard, resolveImageUrl } from '../lib/api';
 import { ShareCardModal } from '../components/ShareCardModal';
+import { DoshaBadge } from '../components/DoshaBadge';
 
 export const HistoryPage: React.FC = () => {
   const [meals, setMeals] = useState<MealLog[]>([]);
@@ -58,60 +55,72 @@ export const HistoryPage: React.FC = () => {
     }
   };
 
-  // Find max calories in weekly trend for SVG bar normalization
   const maxCalories = Math.max(2200, ...weeklyTrend.map((d) => d.calories || 0));
 
   return (
-    <div className="space-y-4 pb-28 pt-2">
-      {/* Header Banner */}
-      <div className="bg-white rounded-3xl p-4 border border-[#1B3830]/10 shadow-xs flex items-center justify-between">
+    <div className="space-y-6 pb-28 lg:pb-10 animate-fade-slide-up">
+      {/* Editorial Header */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pt-1">
         <div>
-          <div className="flex items-center gap-1.5 text-xs font-bold text-[#2F5D50]">
-            <History size={16} />
-            <span>Digestive Log & Trends</span>
-          </div>
-          <h2 className="text-base font-bold text-[#1B3830]">Meal History & Agni Meter</h2>
+          <span className="text-[11px] font-bold uppercase tracking-widest text-[#5E7467]">
+            Digestive Rhythm &amp; Virya Balance
+          </span>
+          <h2 className="font-serif-editorial text-3xl font-semibold text-[#17332A] mt-0.5">
+            Meal History &amp; Insights
+          </h2>
         </div>
 
         <button
           onClick={() => setShowShareModal(true)}
-          className="px-3 py-1.5 bg-[#D96B27] hover:bg-[#C25A1D] text-white text-xs font-bold rounded-xl shadow-xs flex items-center gap-1.5 active:scale-95 transition-all"
+          className="self-start sm:self-auto px-4 py-2 bg-[#17332A] hover:bg-[#234a3e] text-[#F6F1E9] text-xs font-bold rounded-full shadow-sm flex items-center gap-1.5 active:scale-95 transition-all"
         >
-          <Share2 size={13} />
-          <span>Share Card</span>
+          <Share2 size={14} className="text-[#C85A28]" />
+          <span>Share Vitality Card</span>
         </button>
       </div>
 
-      {/* 7-Day Visual SVG Trend Bar Chart (Zero Heavy Dependencies) */}
-      <div className="bg-white rounded-3xl p-4 border border-[#1B3830]/10 shadow-xs space-y-3">
+      {/* 7-Day Editorial Bento Chart */}
+      <div className="bg-white rounded-[28px] p-5 border border-[#E6DFD3] shadow-[0_8px_30px_rgb(31,45,38,0.04)] space-y-4">
         <div className="flex items-center justify-between text-xs">
-          <span className="font-bold text-[#1B3830]">7-Day Calorie & Thermal Virya Trend</span>
-          <span className="text-[11px] text-[#1B3830]/60">Target: ~2,000 kcal</span>
+          <div>
+            <h3 className="font-serif-editorial text-lg font-semibold text-[#17332A]">
+              7-Day Calorie &amp; Thermal Trend
+            </h3>
+            <p className="text-[11px] text-[#5E7467]">
+              Bar color reflects daily Virya balance (Cooling · Balanced · Heating)
+            </p>
+          </div>
+          <span className="text-[11px] font-semibold bg-[#F6F1E9] px-3 py-1 rounded-full border border-[#E6DFD3] text-[#17332A]">
+            Target: {user?.daily_calorie_target || 2000} kcal
+          </span>
         </div>
 
         {weeklyTrend.length > 0 ? (
           <div className="pt-2">
-            <div className="grid grid-cols-7 gap-1.5 items-end h-32 px-1">
+            <div className="grid grid-cols-7 gap-2 sm:gap-4 items-end h-36 px-2">
               {weeklyTrend.map((item, idx) => {
-                const barHeightPercent = Math.max(8, Math.min(100, (item.calories / maxCalories) * 100));
+                const barHeightPercent = Math.max(
+                  10,
+                  Math.min(100, (item.calories / maxCalories) * 100)
+                );
                 const barColor =
                   item.dominant_virya === 'ushna'
-                    ? 'bg-[#D96B27]'
+                    ? 'bg-[#C85A28]'
                     : item.dominant_virya === 'sheeta'
-                    ? 'bg-[#2B7A8B]'
-                    : 'bg-[#2F5D50]';
+                    ? 'bg-[#1F6E7A]'
+                    : 'bg-[#17332A]';
 
                 return (
-                  <div key={idx} className="flex flex-col items-center gap-1 h-full justify-end">
-                    <span className="text-[9px] font-semibold text-[#1B3830]/70">
-                      {item.calories > 0 ? `${item.calories}` : ''}
+                  <div key={idx} className="flex flex-col items-center gap-1.5 h-full justify-end">
+                    <span className="text-[10px] font-bold text-[#5E7467]">
+                      {item.calories > 0 ? item.calories : ''}
                     </span>
                     <div
-                      className={`w-full max-w-[28px] rounded-t-lg transition-all duration-300 ${barColor}`}
+                      className={`w-full max-w-[36px] rounded-t-xl transition-all duration-300 ${barColor}`}
                       style={{ height: `${barHeightPercent}%` }}
                       title={`${item.date}: ${item.calories} kcal, Virya: ${item.net_virya}`}
                     />
-                    <span className="text-[10px] font-bold text-[#1B3830]/60 mt-1">
+                    <span className="text-[11px] font-semibold text-[#17332A]/75">
                       {item.day_label}
                     </span>
                   </div>
@@ -119,138 +128,163 @@ export const HistoryPage: React.FC = () => {
               })}
             </div>
 
-            {/* Legend */}
-            <div className="flex items-center justify-center gap-4 text-[10px] font-medium pt-3 border-t border-[#1B3830]/5 text-[#1B3830]/75">
-              <span className="flex items-center gap-1">
-                <span className="w-2.5 h-2.5 rounded-sm bg-[#D96B27]" />
+            <div className="flex items-center justify-center gap-5 text-[11px] font-medium pt-4 mt-3 border-t border-[#E6DFD3]/70 text-[#5E7467]">
+              <span className="flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 rounded-full bg-[#C85A28]" />
                 <span>Ushna (Heating)</span>
               </span>
-              <span className="flex items-center gap-1">
-                <span className="w-2.5 h-2.5 rounded-sm bg-[#2B7A8B]" />
+              <span className="flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 rounded-full bg-[#1F6E7A]" />
                 <span>Sheeta (Cooling)</span>
               </span>
-              <span className="flex items-center gap-1">
-                <span className="w-2.5 h-2.5 rounded-sm bg-[#2F5D50]" />
+              <span className="flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 rounded-full bg-[#17332A]" />
                 <span>Balanced</span>
               </span>
             </div>
           </div>
         ) : (
-          <div className="text-center py-6 text-xs text-gray-500">
-            Log your first meal to see the 7-day trend chart!
+          <div className="text-center py-8 text-xs text-[#5E7467]">
+            Log your first meal to unlock the 7-day trend chart.
           </div>
         )}
       </div>
 
-      {/* Chronological Meal Logs List */}
-      <div className="space-y-2.5">
-        <h3 className="text-xs font-bold text-[#1B3830] px-1">
-          Recent Meals ({meals.length})
-        </h3>
+      {/* Chronological Timeline Meal Cards */}
+      <div className="space-y-3">
+        <div className="flex items-center justify-between px-1">
+          <h3 className="font-serif-editorial text-xl font-semibold text-[#17332A]">
+            Logged Meals ({meals.length})
+          </h3>
+        </div>
 
         {loading ? (
-          <div className="text-center py-10 text-xs text-gray-500">
-            Loading your meal history...
+          <div className="text-center py-12 text-xs text-[#5E7467]">
+            Loading meal timeline...
           </div>
         ) : meals.length === 0 ? (
-          <div className="bg-white rounded-3xl p-8 text-center border border-[#1B3830]/10 space-y-2">
-            <div className="w-12 h-12 rounded-full bg-[#FAF6F0] text-gray-400 flex items-center justify-center mx-auto">
-              <Clock size={24} />
+          <div className="bg-white rounded-[28px] p-10 text-center border border-[#E6DFD3] space-y-2.5 shadow-[0_8px_30px_rgb(31,45,38,0.03)]">
+            <div className="w-12 h-12 rounded-full bg-[#F6F1E9] text-[#5E7467] flex items-center justify-center mx-auto">
+              <Clock size={22} />
             </div>
-            <h4 className="text-xs font-bold text-[#1B3830]">No Meals Logged Yet</h4>
-            <p className="text-[11px] text-[#1B3830]/60 max-w-xs mx-auto">
-              Use the Home screen Camera Scanner or Hinglish Voice Logger to scan your Thali and start tracking your Agni fire!
+            <h4 className="font-serif-editorial text-base font-semibold text-[#17332A]">
+              No Meals Logged Yet
+            </h4>
+            <p className="text-xs text-[#5E7467] max-w-sm mx-auto">
+              Scan an Indian meal or use the Hinglish Voice Logger on Home to track your Agni fire and Dosha balance.
             </p>
           </div>
         ) : (
-          meals.map((meal) => {
-            const dateFormatted = new Date(meal.logged_at).toLocaleString('en-IN', {
-              month: 'short',
-              day: 'numeric',
-              hour: '2-digit',
-              minute: '2-digit'
-            });
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {meals.map((meal) => {
+              const dateFormatted = new Date(meal.logged_at).toLocaleString('en-IN', {
+                month: 'short',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+              });
+              const thumbUrl = resolveImageUrl(meal.image_key ? `/images/${meal.image_key}` : null);
 
-            return (
-              <div
-                key={meal.id}
-                className="bg-white rounded-3xl p-3.5 border border-[#1B3830]/10 shadow-xs space-y-2 hover:border-[#2F5D50]/30 transition-all"
-              >
-                <div className="flex items-start justify-between">
-                  <div>
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-xs font-bold text-[#1B3830] capitalize">
-                        {meal.meal_type}
-                      </span>
-                      <span className="text-[10px] text-gray-500">• {dateFormatted}</span>
-                      {meal.cooking_style === 'restaurant_ghee' && (
-                        <span className="text-[9px] font-bold px-1.5 py-0.2 rounded bg-amber-100 text-amber-800">
-                          Extra Ghee
-                        </span>
-                      )}
+              return (
+                <div
+                  key={meal.id}
+                  className="bg-white rounded-[24px] p-4 border border-[#E6DFD3] shadow-[0_6px_22px_rgb(31,45,38,0.03)] hover:border-[#17332A]/25 transition-all flex flex-col justify-between space-y-3"
+                >
+                  <div className="flex items-start gap-3">
+                    {thumbUrl && (
+                      <div className="w-16 h-16 rounded-2xl overflow-hidden border border-[#E6DFD3] shrink-0 bg-[#F6F1E9]">
+                        <img
+                          src={thumbUrl}
+                          alt="Meal thumbnail"
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                    )}
+
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="text-xs font-bold text-[#17332A] capitalize">
+                              {meal.meal_type}
+                            </span>
+                            <span className="text-[11px] text-[#5E7467]">· {dateFormatted}</span>
+                            {meal.cooking_style === 'restaurant_ghee' && (
+                              <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#FDF6E7] text-[#9E6E1B]">
+                                Extra Ghee
+                              </span>
+                            )}
+                          </div>
+                          <span className="font-serif-editorial text-xl font-semibold text-[#C85A28] block mt-0.5">
+                            {meal.total_calories} kcal
+                          </span>
+                        </div>
+
+                        <button
+                          onClick={() => handleDelete(meal.id)}
+                          className="text-[#5E7467] hover:text-[#C85A28] p-1.5 rounded-full hover:bg-[#FCF0EB] transition-colors shrink-0"
+                          title="Delete meal"
+                        >
+                          <Trash2 size={15} />
+                        </button>
+                      </div>
                     </div>
-                    <span className="text-sm font-extrabold text-[#D96B27]">
-                      {meal.total_calories} kcal
-                    </span>
                   </div>
 
-                  <button
-                    onClick={() => handleDelete(meal.id)}
-                    className="text-gray-400 hover:text-red-600 p-1 rounded-lg transition-colors"
-                    title="Delete meal"
-                  >
-                    <Trash2 size={15} />
-                  </button>
-                </div>
+                  {/* Dishes */}
+                  <div className="flex flex-wrap gap-1.5">
+                    {meal.items && meal.items.length > 0 ? (
+                      meal.items.map((it, idx) => (
+                        <span
+                          key={idx}
+                          className="bg-[#F6F1E9] px-2.5 py-1 rounded-full text-[11px] font-semibold text-[#17332A] border border-[#E6DFD3]/70"
+                        >
+                          {it.detected_name} × {it.quantity}
+                        </span>
+                      ))
+                    ) : (
+                      <span className="italic text-xs text-[#5E7467]">Meal logged</span>
+                    )}
+                  </div>
 
-                {/* Items Breakdown list */}
-                <div className="text-xs text-[#1B3830]/80 flex flex-wrap gap-1">
-                  {meal.items && meal.items.length > 0 ? (
-                    meal.items.map((it, idx) => (
+                  {/* Thermal Pill, Doshas & Viruddha Badges */}
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#E6DFD3]/70 text-[11px]">
+                    <div className="flex items-center gap-1.5">
                       <span
-                        key={idx}
-                        className="bg-[#FAF6F0] px-2 py-0.5 rounded-lg text-[11px] font-medium"
+                        className={`font-semibold px-2.5 py-0.5 rounded-full text-[10px] ${
+                          meal.net_virya_score > 0
+                            ? 'bg-[#FCF0EB] text-[#C85A28]'
+                            : meal.net_virya_score < 0
+                            ? 'bg-[#EAF4F6] text-[#1F6E7A]'
+                            : 'bg-[#EDF4F0] text-[#17332A]'
+                        }`}
                       >
-                        {it.detected_name} × {it.quantity}
+                        Virya {meal.net_virya_score > 0 ? `+${meal.net_virya_score}` : meal.net_virya_score}
                       </span>
-                    ))
-                  ) : (
-                    <span className="italic text-gray-400">Meal logged</span>
-                  )}
-                </div>
 
-                {/* Virya & Dosha Footer */}
-                <div className="flex items-center justify-between pt-1 border-t border-[#1B3830]/5 text-[11px]">
-                  <span
-                    className={`font-semibold px-2 py-0.5 rounded-full text-[10px] ${
-                      meal.net_virya_score > 0
-                        ? 'bg-red-50 text-[#D96B27]'
-                        : meal.net_virya_score < 0
-                        ? 'bg-teal-50 text-[#2B7A8B]'
-                        : 'bg-emerald-50 text-[#2F5D50]'
-                    }`}
-                  >
-                    Virya: {meal.net_virya_score > 0 ? `+${meal.net_virya_score}` : meal.net_virya_score}
-                  </span>
+                      <DoshaBadge dosha="Vata" effect={meal.net_vata_delta} />
+                      <DoshaBadge dosha="Pitta" effect={meal.net_pitta_delta} />
+                      <DoshaBadge dosha="Kapha" effect={meal.net_kapha_delta} />
+                    </div>
 
-                  {meal.viruddha_alerts && meal.viruddha_alerts.length > 0 ? (
-                    <span className="text-[10px] text-red-600 font-bold flex items-center gap-1">
-                      <AlertTriangle size={12} />
-                      <span>{meal.viruddha_alerts.length} Incompatibility</span>
-                    </span>
-                  ) : (
-                    <span className="text-[10px] text-[#2F5D50] font-semibold">
-                      ✦ Sattvic Harmony
-                    </span>
-                  )}
+                    {meal.viruddha_alerts && meal.viruddha_alerts.length > 0 ? (
+                      <span className="text-[10px] text-[#C85A28] font-bold flex items-center gap-1">
+                        <AlertTriangle size={12} />
+                        <span>{meal.viruddha_alerts.length} Clash</span>
+                      </span>
+                    ) : (
+                      <span className="text-[10px] text-[#17332A] font-semibold">
+                        ✦ Sattvic
+                      </span>
+                    )}
+                  </div>
                 </div>
-              </div>
-            );
-          })
+              );
+            })}
+          </div>
         )}
       </div>
 
-      {/* Shareable Card Modal */}
       {showShareModal && (
         <ShareCardModal
           user={user}

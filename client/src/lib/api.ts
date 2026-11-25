@@ -11,10 +11,45 @@ import type {
   ScanMode
 } from '../types';
 
-const API_BASE = '/api';
+export function getBasePath(): string {
+  if (typeof window !== 'undefined' && window.location.pathname.startsWith('/ayurscan')) {
+    return '/ayurscan';
+  }
+  return '';
+}
 
-export async function getHealth(): Promise<{ ok: boolean; service: string; food_count: number }> {
-  const res = await fetch(`${API_BASE}/health`);
+export function apiUrl(path: string): string {
+  const cleanPath = path.startsWith('/') ? path : `/${path}`;
+  return `${getBasePath()}/api${cleanPath}`;
+}
+
+export function resolveImageUrl(path: string | null | undefined): string | null {
+  if (!path) return null;
+  if (path.startsWith('http://') || path.startsWith('https://') || path.startsWith('data:')) {
+    return path;
+  }
+  const base = getBasePath();
+  if (base && path.startsWith(`${base}/`)) {
+    return path;
+  }
+  if (path.startsWith('/images/')) {
+    return `${base}${path}`;
+  }
+  if (path.startsWith('meals/') || path.startsWith('images/')) {
+    const cleaned = path.startsWith('images/') ? `/${path}` : `/images/${path}`;
+    return `${base}${cleaned}`;
+  }
+  const normalized = path.startsWith('/') ? path : `/${path}`;
+  return `${base}${normalized}`;
+}
+
+export async function getHealth(): Promise<{
+  ok: boolean;
+  service: string;
+  food_count: number;
+  vision_ai_configured?: boolean;
+}> {
+  const res = await fetch(apiUrl('/health'));
   if (!res.ok) throw new Error('Health check failed');
   return res.json();
 }
@@ -29,19 +64,20 @@ export async function getFoods(params?: {
   if (params?.category) query.set('category', params.category);
   if (params?.virya) query.set('virya', params.virya);
 
-  const res = await fetch(`${API_BASE}/foods?${query.toString()}`);
+  const qs = query.toString();
+  const res = await fetch(apiUrl(qs ? `/foods?${qs}` : '/foods'));
   if (!res.ok) throw new Error('Failed to load foods');
   return res.json();
 }
 
 export async function getFoodBySlug(slug: string): Promise<FoodItem> {
-  const res = await fetch(`${API_BASE}/foods/${encodeURIComponent(slug)}`);
+  const res = await fetch(apiUrl(`/foods/${encodeURIComponent(slug)}`));
   if (!res.ok) throw new Error(`Failed to load food "${slug}"`);
   return res.json();
 }
 
 export async function analyzePlateRules(req: PlateAnalysisRequest): Promise<PlateAnalysisResult> {
-  const res = await fetch(`${API_BASE}/analyze-plate-rules`, {
+  const res = await fetch(apiUrl('/analyze-plate-rules'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(req)
@@ -54,7 +90,7 @@ export async function analyzePlateRules(req: PlateAnalysisRequest): Promise<Plat
 }
 
 export async function scanFoodImage(formData: FormData): Promise<ScanFoodResponse> {
-  const res = await fetch(`${API_BASE}/scan-food`, {
+  const res = await fetch(apiUrl('/scan-food'), {
     method: 'POST',
     body: formData
   });
@@ -74,7 +110,7 @@ export async function createMeal(payload: {
   image_key?: string | null;
   notes?: string;
 }): Promise<{ ok: boolean; meal_id: number; analysis: PlateAnalysisResult; avatar_state: AvatarStateRecord }> {
-  const res = await fetch(`${API_BASE}/meals`, {
+  const res = await fetch(apiUrl('/meals'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload)
@@ -87,13 +123,13 @@ export async function createMeal(payload: {
 }
 
 export async function getMeals(): Promise<MealLog[]> {
-  const res = await fetch(`${API_BASE}/meals`);
+  const res = await fetch(apiUrl('/meals'));
   if (!res.ok) throw new Error('Failed to fetch meals');
   return res.json();
 }
 
 export async function deleteMeal(id: number): Promise<{ ok: boolean; avatar_state: AvatarStateRecord }> {
-  const res = await fetch(`${API_BASE}/meals/${id}`, {
+  const res = await fetch(apiUrl(`/meals/${id}`), {
     method: 'DELETE'
   });
   if (!res.ok) throw new Error('Failed to delete meal');
@@ -101,13 +137,13 @@ export async function deleteMeal(id: number): Promise<{ ok: boolean; avatar_stat
 }
 
 export async function getAuthMe(): Promise<AuthMeResponse> {
-  const res = await fetch(`${API_BASE}/auth/me`);
+  const res = await fetch(apiUrl('/auth/me'));
   if (!res.ok) throw new Error('Failed to fetch auth state');
   return res.json();
 }
 
 export async function login(payload: { email: string; password: string }): Promise<AuthMeResponse> {
-  const res = await fetch(`${API_BASE}/auth/login`, {
+  const res = await fetch(apiUrl('/auth/login'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload)
@@ -120,7 +156,7 @@ export async function login(payload: { email: string; password: string }): Promi
 }
 
 export async function signup(payload: { name: string; email: string; password: string; city?: string }): Promise<AuthMeResponse> {
-  const res = await fetch(`${API_BASE}/auth/signup`, {
+  const res = await fetch(apiUrl('/auth/signup'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload)
@@ -133,7 +169,7 @@ export async function signup(payload: { name: string; email: string; password: s
 }
 
 export async function logout(): Promise<{ ok: boolean }> {
-  const res = await fetch(`${API_BASE}/auth/logout`, {
+  const res = await fetch(apiUrl('/auth/logout'), {
     method: 'POST'
   });
   if (!res.ok) throw new Error('Logout failed');
@@ -145,7 +181,7 @@ export async function submitPrakritiQuiz(payload: {
   daily_calorie_target?: number;
   city?: string;
 }): Promise<AuthMeResponse> {
-  const res = await fetch(`${API_BASE}/profile/prakriti`, {
+  const res = await fetch(apiUrl('/profile/prakriti'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload)
@@ -162,7 +198,7 @@ export async function logVoiceMeal(payload: {
   meal_type?: string;
   cooking_style?: CookingStyle;
 }): Promise<ScanFoodResponse> {
-  const res = await fetch(`${API_BASE}/voice-log`, {
+  const res = await fetch(apiUrl('/voice-log'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload)
@@ -175,7 +211,7 @@ export async function logVoiceMeal(payload: {
 }
 
 export async function getTodayDashboard(): Promise<any> {
-  const res = await fetch(`${API_BASE}/dashboard/today`);
+  const res = await fetch(apiUrl('/dashboard/today'));
   if (!res.ok) throw new Error('Failed to load dashboard');
   return res.json();
 }

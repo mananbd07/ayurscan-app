@@ -6,12 +6,10 @@ import {
   Sparkles,
   Plus,
   Minus,
-  CheckCircle2,
-  Tag,
   ShieldAlert,
   ArrowRight,
   Info,
-  ChevronDown
+  CheckCircle2
 } from 'lucide-react';
 import type {
   ScanFoodResponse,
@@ -21,9 +19,7 @@ import type {
   AvatarStateRecord,
   FoodItem
 } from '../types';
-import { analyzePlateRules, createMeal } from '../lib/api';
-import { ViryaPill } from './ViryaPill';
-import { DoshaBadge } from './DoshaBadge';
+import { analyzePlateRules, createMeal, resolveImageUrl } from '../lib/api';
 
 interface ScanResultModalProps {
   scanResult: ScanFoodResponse;
@@ -70,7 +66,8 @@ export const ScanResultModal: React.FC<ScanResultModalProps> = ({
   const [showAddDish, setShowAddDish] = useState<boolean>(false);
   const [dishSearch, setDishSearch] = useState<string>('');
 
-  // Re-calculate analysis when portion/ghee/time changes
+  const thumbnailSrc = resolveImageUrl(scanResult.image_url);
+
   const recompute = async (
     newItems: typeof items,
     newCookingStyle: CookingStyle,
@@ -166,92 +163,121 @@ export const ScanResultModal: React.FC<ScanResultModalProps> = ({
   };
 
   const filteredFoods = dishSearch.trim()
-    ? allFoods.filter((f) =>
-        f.name.toLowerCase().includes(dishSearch.toLowerCase()) ||
-        f.hindi_name.includes(dishSearch)
-      ).slice(0, 8)
+    ? allFoods
+        .filter(
+          (f) =>
+            f.name.toLowerCase().includes(dishSearch.toLowerCase()) ||
+            f.hindi_name.includes(dishSearch)
+        )
+        .slice(0, 8)
     : [];
 
+  // Map net_virya_score (-6 .. +6) to 0..100% along Sheeta <-> Ushna gradient
+  const viryaBarPercent = Math.max(
+    6,
+    Math.min(94, 50 + (analysis.net_virya_score / 6) * 44)
+  );
+
   return (
-    <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex flex-col justify-end">
-      <div className="bg-[#FAF6F0] rounded-t-3xl max-w-md mx-auto w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl animate-in slide-in-from-bottom duration-200">
+    <div className="fixed inset-0 z-50 bg-[#17332A]/60 backdrop-blur-xs flex items-end sm:items-center justify-center sm:p-4">
+      <div className="bg-[#F6F1E9] rounded-t-[28px] sm:rounded-[28px] max-w-2xl w-full max-h-[92vh] flex flex-col overflow-hidden shadow-2xl border border-[#E6DFD3] animate-fade-slide-up">
         {/* Header */}
-        <div className="px-4 py-3 bg-[#2F5D50] text-[#FAF6F0] flex items-center justify-between shrink-0">
-          <div className="flex items-center gap-2">
-            <Sparkles size={18} className="text-[#D96B27]" />
-            <h3 className="font-bold text-sm">
-              {scanResult.scan_mode === 'label'
-                ? 'Packaged Food Label Verdict'
-                : 'Scanned Indian Meal Analysis'}
-            </h3>
+        <div className="px-5 py-4 bg-[#17332A] text-[#F6F1E9] flex items-center justify-between shrink-0">
+          <div className="flex items-center gap-2.5">
+            <Sparkles size={18} className="text-[#C85A28]" />
+            <div>
+              <h3 className="font-serif-editorial font-semibold text-base leading-tight">
+                {scanResult.scan_mode === 'label'
+                  ? 'Packaged Label Audit'
+                  : 'Ayurvedic Meal Breakdown'}
+              </h3>
+              <p className="text-[11px] text-[#F6F1E9]/70">
+                {scanResult.vision_mode === 'live_gemini'
+                  ? 'Live Gemini Vision AI + D1 Dravyaguna'
+                  : 'Smart Ayurvedic Engine'}
+              </p>
+            </div>
           </div>
           <button
             onClick={onClose}
-            className="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-colors"
+            aria-label="Close modal"
+            className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-colors"
           >
             <X size={16} />
           </button>
         </div>
 
         {/* Scrollable Content */}
-        <div className="p-4 overflow-y-auto space-y-4">
-          {/* Demo Fallback Badge */}
-          {scanResult.requires_api_key_for_live_ai && (
-            <div className="p-2.5 rounded-xl bg-amber-50 text-amber-900 border border-amber-200 text-xs flex items-start gap-2">
-              <Info size={16} className="shrink-0 text-amber-700 mt-0.5" />
-              <div>
-                <strong className="font-bold">Smart Demo Mode: </strong>
-                <span>
-                  Using authentic Indian food knowledge base. Add <code>GEMINI_API_KEY</code> to <code>.dev.vars</code> for live AI photo vision recognition.
-                </span>
-              </div>
+        <div className="p-4 sm:p-5 overflow-y-auto space-y-4">
+          {/* Thumbnail & Demo Banner */}
+          {(thumbnailSrc || scanResult.requires_api_key_for_live_ai) && (
+            <div className="flex flex-col sm:flex-row gap-3 items-stretch">
+              {thumbnailSrc && (
+                <div className="w-full sm:w-28 h-28 rounded-2xl overflow-hidden border border-[#E6DFD3] bg-white shrink-0 shadow-xs">
+                  <img
+                    src={thumbnailSrc}
+                    alt="Scanned meal"
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+              )}
+
+              {scanResult.requires_api_key_for_live_ai && (
+                <div className="flex-1 p-3 rounded-2xl bg-[#FDF6E7] text-[#7D5611] border border-[#B88326]/30 text-xs flex items-start gap-2.5">
+                  <Info size={16} className="shrink-0 text-[#B88326] mt-0.5" />
+                  <div>
+                    <strong className="font-bold block">Smart Demo Fallback Active</strong>
+                    <span className="text-[11px] leading-relaxed">
+                      Tune any dish below or add <code>GEMINI_API_KEY</code> to unlock live photo AI recognition.
+                    </span>
+                  </div>
+                </div>
+              )}
             </div>
           )}
 
-          {/* LABEL AUDIT MODE VIEW */}
+          {/* LABEL AUDIT MODE */}
           {scanResult.scan_mode === 'label' && scanResult.label_audit && (
-            <div className="space-y-3.5">
-              <div className="bg-white p-4 rounded-2xl border border-[#1B3830]/10 shadow-xs space-y-2.5">
-                <div className="flex items-start justify-between">
+            <div className="space-y-4">
+              <div className="bg-white p-5 rounded-[24px] border border-[#E6DFD3] shadow-xs space-y-3">
+                <div className="flex items-start justify-between gap-2">
                   <div>
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-[#D96B27]">
-                      Packaged Product Audit
+                    <span className="text-[10px] font-bold uppercase tracking-widest text-[#C85A28]">
+                      Ingredient Audit
                     </span>
-                    <h3 className="text-base font-extrabold text-[#1B3830]">
+                    <h4 className="font-serif-editorial text-xl font-semibold text-[#17332A]">
                       {scanResult.label_audit.product_name}
-                    </h3>
+                    </h4>
                   </div>
                   <span
-                    className={`text-[11px] font-bold px-2 py-0.5 rounded-full capitalize ${
+                    className={`text-xs font-bold px-3 py-1 rounded-full capitalize ${
                       scanResult.label_audit.guna_classification === 'sattvic'
-                        ? 'bg-emerald-100 text-emerald-800'
+                        ? 'bg-[#EDF4F0] text-[#17332A]'
                         : scanResult.label_audit.guna_classification === 'rajasic'
-                        ? 'bg-amber-100 text-amber-800'
-                        : 'bg-red-100 text-red-800'
+                        ? 'bg-[#FDF6E7] text-[#9E6E1B]'
+                        : 'bg-[#FCF0EB] text-[#C85A28]'
                     }`}
                   >
                     {scanResult.label_audit.guna_classification} Guna
                   </span>
                 </div>
 
-                <div className="text-xs text-[#1B3830]/80">
-                  Estimated Calories:{' '}
-                  <strong className="text-[#D96B27]">
+                <div className="text-xs text-[#5E7467]">
+                  Calories per serving:{' '}
+                  <strong className="text-[#C85A28] text-sm">
                     ~{scanResult.label_audit.calories_per_serving} kcal
-                  </strong>{' '}
-                  per pack
+                  </strong>
                 </div>
 
-                {/* Red Flags List */}
-                <div className="space-y-1.5 pt-1">
-                  <span className="text-xs font-bold text-red-700 flex items-center gap-1">
-                    <ShieldAlert size={14} /> Red Flags Detected
+                <div className="space-y-1.5">
+                  <span className="text-xs font-bold text-[#C85A28] flex items-center gap-1.5">
+                    <ShieldAlert size={14} /> Additive &amp; Processing Red Flags
                   </span>
-                  <ul className="space-y-1 text-xs">
+                  <ul className="space-y-1.5">
                     {scanResult.label_audit.red_flags.map((flag, idx) => (
                       <li
                         key={idx}
-                        className="bg-red-50 text-red-800 p-1.5 rounded-lg border border-red-200/60 flex items-start gap-1.5 text-[11px]"
+                        className="bg-[#FCF0EB] text-[#8F3D19] p-2.5 rounded-xl border border-[#C85A28]/20 text-xs flex items-start gap-2"
                       >
                         <span className="font-bold">•</span>
                         <span>{flag}</span>
@@ -260,20 +286,18 @@ export const ScanResultModal: React.FC<ScanResultModalProps> = ({
                   </ul>
                 </div>
 
-                {/* Ayurvedic Verdict */}
-                <div className="bg-[#FAF6F0] p-3 rounded-xl border border-[#1B3830]/10 space-y-1 text-xs">
-                  <span className="font-bold text-[#1B3830]">Ayurvedic Verdict:</span>
-                  <p className="text-[11px] text-[#1B3830]/80 leading-relaxed">
+                <div className="bg-[#F6F1E9] p-3.5 rounded-2xl border border-[#E6DFD3] space-y-1 text-xs">
+                  <strong className="text-[#17332A] block">Ayurvedic Verdict</strong>
+                  <p className="text-[#17332A]/80 leading-relaxed">
                     {scanResult.label_audit.ayurvedic_verdict}
                   </p>
                 </div>
 
-                {/* Healthier Swap */}
-                <div className="bg-[#E7EFEA] p-3 rounded-xl border border-[#80B89D]/40 space-y-1 text-xs">
-                  <span className="font-bold text-[#2F5D50] flex items-center gap-1">
-                    <Sparkles size={14} /> Healthier Sattvic Swap:
-                  </span>
-                  <p className="text-[11px] text-[#2F5D50] font-medium leading-relaxed">
+                <div className="bg-[#EDF4F0] p-3.5 rounded-2xl border border-[#5E7467]/25 space-y-1 text-xs">
+                  <strong className="text-[#17332A] flex items-center gap-1.5">
+                    <Sparkles size={14} className="text-[#17332A]" /> Healthier Sattvic Swap
+                  </strong>
+                  <p className="text-[#17332A]/90 font-medium leading-relaxed">
                     {scanResult.label_audit.healthier_swap}
                   </p>
                 </div>
@@ -281,133 +305,174 @@ export const ScanResultModal: React.FC<ScanResultModalProps> = ({
 
               <button
                 onClick={onClose}
-                className="w-full py-3 bg-[#2F5D50] text-white font-bold text-xs rounded-xl shadow-md"
+                className="w-full py-3.5 bg-[#17332A] text-[#F6F1E9] font-bold text-xs rounded-full shadow-md"
               >
                 Close Audit
               </button>
             </div>
           )}
 
-          {/* MEAL PLATE MODE VIEW */}
-          {scanResult.scan_mode === 'plate' && (
+          {/* PLATE / VOICE MODE */}
+          {scanResult.scan_mode !== 'label' && (
             <div className="space-y-4">
-              {/* Nutritional Dashboard */}
-              <div className="bg-white p-3.5 rounded-2xl border border-[#1B3830]/10 shadow-xs space-y-2">
+              {/* Calories & Macro Bento Card */}
+              <div className="bg-white p-4 rounded-[24px] border border-[#E6DFD3] shadow-xs space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-[#1B3830]">Nutritional Totals</span>
-                  <div className="flex items-center gap-2">
-                    {isUpdating && (
-                      <span className="text-[10px] text-amber-600 animate-pulse font-medium">
-                        Re-calculating...
+                  <div>
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-[#5E7467]">
+                      Energy &amp; Macros
+                    </span>
+                    <div className="flex items-baseline gap-1.5">
+                      <span className="font-serif-editorial text-3xl font-semibold text-[#17332A]">
+                        {analysis.total_calories}
                       </span>
-                    )}
-                    <span className="text-base font-extrabold text-[#D96B27]">
-                      {analysis.total_calories} kcal
-                    </span>
+                      <span className="text-xs font-semibold text-[#C85A28]">kcal</span>
+                    </div>
                   </div>
+                  {isUpdating && (
+                    <span className="text-[11px] text-[#C85A28] font-semibold animate-pulse">
+                      Re-scoring...
+                    </span>
+                  )}
                 </div>
 
-                <div className="grid grid-cols-4 gap-1.5 text-center pt-1 border-t border-[#1B3830]/5">
-                  <div className="bg-[#FAF6F0] p-1.5 rounded-lg">
-                    <span className="block text-[10px] text-[#1B3830]/60">Protein</span>
-                    <strong className="text-xs text-[#2F5D50]">{analysis.total_protein_g}g</strong>
+                <div className="grid grid-cols-4 gap-2 pt-2 border-t border-[#E6DFD3]/70 text-center">
+                  <div className="bg-[#F6F1E9] p-2 rounded-xl">
+                    <span className="block text-[10px] text-[#5E7467] font-medium">Protein</span>
+                    <strong className="text-xs text-[#17332A]">{analysis.total_protein_g}g</strong>
                   </div>
-                  <div className="bg-[#FAF6F0] p-1.5 rounded-lg">
-                    <span className="block text-[10px] text-[#1B3830]/60">Carbs</span>
-                    <strong className="text-xs text-[#2F5D50]">{analysis.total_carbs_g}g</strong>
+                  <div className="bg-[#F6F1E9] p-2 rounded-xl">
+                    <span className="block text-[10px] text-[#5E7467] font-medium">Carbs</span>
+                    <strong className="text-xs text-[#17332A]">{analysis.total_carbs_g}g</strong>
                   </div>
-                  <div className="bg-[#FAF6F0] p-1.5 rounded-lg">
-                    <span className="block text-[10px] text-[#1B3830]/60">Fat</span>
-                    <strong className="text-xs text-[#2F5D50]">{analysis.total_fat_g}g</strong>
+                  <div className="bg-[#F6F1E9] p-2 rounded-xl">
+                    <span className="block text-[10px] text-[#5E7467] font-medium">Fat</span>
+                    <strong className="text-xs text-[#17332A]">{analysis.total_fat_g}g</strong>
                   </div>
-                  <div className="bg-[#FAF6F0] p-1.5 rounded-lg">
-                    <span className="block text-[10px] text-[#1B3830]/60">Fiber</span>
-                    <strong className="text-xs text-[#2F5D50]">{analysis.total_fiber_g}g</strong>
-                  </div>
-                </div>
-              </div>
-
-              {/* Thermal Virya & Doshas */}
-              <div className="grid grid-cols-2 gap-2 text-xs">
-                {/* Virya Meter */}
-                <div className="bg-white p-3 rounded-2xl border border-[#1B3830]/10 shadow-xs flex flex-col justify-between">
-                  <div className="flex items-center gap-1 text-[11px] font-bold text-[#1B3830]">
-                    <Flame size={14} className="text-[#D96B27]" />
-                    <span>Plate Virya</span>
-                  </div>
-                  <div className="my-1.5">
-                    <span className="text-xs font-bold text-[#1B3830] block">
-                      {analysis.virya_classification}
-                    </span>
-                    <span className="text-[10px] text-[#1B3830]/60">
-                      Score: {analysis.net_virya_score > 0 ? `+${analysis.net_virya_score}` : analysis.net_virya_score}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Dosha Impact */}
-                <div className="bg-white p-3 rounded-2xl border border-[#1B3830]/10 shadow-xs space-y-1">
-                  <span className="text-[11px] font-bold text-[#1B3830] block">Dosha Impact</span>
-                  <div className="flex flex-col gap-1 text-[10px]">
-                    <span className="text-[#6B5B95] font-semibold">
-                      V: {analysis.dosha_impact.vata.label}
-                    </span>
-                    <span className="text-[#D96B27] font-semibold">
-                      P: {analysis.dosha_impact.pitta.label}
-                    </span>
-                    <span className="text-[#2F5D50] font-semibold">
-                      K: {analysis.dosha_impact.kapha.label}
-                    </span>
+                  <div className="bg-[#F6F1E9] p-2 rounded-xl">
+                    <span className="block text-[10px] text-[#5E7467] font-medium">Fiber</span>
+                    <strong className="text-xs text-[#17332A]">{analysis.total_fiber_g}g</strong>
                   </div>
                 </div>
               </div>
 
-              {/* Viruddha Ahara Warnings */}
-              {analysis.viruddha_alerts.length > 0 && (
+              {/* Virya Thermal Spectrum + Doshas Bento Row */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {/* Sleek Sheeta <-> Ushna Spectrum Bar */}
+                <div className="bg-white p-4 rounded-[24px] border border-[#E6DFD3] shadow-xs space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-1.5 text-xs font-bold text-[#17332A]">
+                      <Flame size={15} className="text-[#C85A28]" />
+                      <span>Thermal Virya</span>
+                    </div>
+                    <span className="text-xs font-bold text-[#17332A]">
+                      {analysis.net_virya_score > 0
+                        ? `+${analysis.net_virya_score}`
+                        : analysis.net_virya_score}
+                    </span>
+                  </div>
+
+                  <p className="text-xs font-semibold text-[#17332A]">
+                    {analysis.virya_classification}
+                  </p>
+
+                  <div className="space-y-1">
+                    <div className="relative h-2.5 rounded-full bg-gradient-to-r from-[#1F6E7A] via-[#E6DFD3] to-[#C85A28]">
+                      <span
+                        className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-4 h-4 rounded-full bg-white border-2 border-[#17332A] shadow-sm transition-all duration-300"
+                        style={{ left: `${viryaBarPercent}%` }}
+                      />
+                    </div>
+                    <div className="flex justify-between text-[10px] font-medium text-[#5E7467]">
+                      <span>Sheeta (Cool)</span>
+                      <span>Neutral</span>
+                      <span>Ushna (Hot)</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Dosha Impact Pills */}
+                <div className="bg-white p-4 rounded-[24px] border border-[#E6DFD3] shadow-xs space-y-2">
+                  <span className="text-xs font-bold text-[#17332A] block">Dosha Impact</span>
+                  <div className="space-y-1.5 text-xs">
+                    {(['vata', 'pitta', 'kapha'] as const).map((d) => {
+                      const info = analysis.dosha_impact[d];
+                      return (
+                        <div
+                          key={d}
+                          className="flex items-center justify-between bg-[#F6F1E9] px-2.5 py-1.5 rounded-xl"
+                        >
+                          <span className="font-semibold capitalize text-[#17332A]">{d}</span>
+                          <span
+                            className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${
+                              info.direction === 'pacifying'
+                                ? 'bg-[#EDF4F0] text-[#17332A]'
+                                : info.direction === 'aggravating'
+                                ? 'bg-[#FCF0EB] text-[#C85A28]'
+                                : 'bg-white text-[#5E7467]'
+                            }`}
+                          >
+                            {info.label}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+
+              {/* Viruddha Ahara Alert Banner */}
+              {analysis.viruddha_alerts.length > 0 ? (
                 <div className="space-y-2">
-                  <div className="flex items-center gap-1.5 text-xs font-bold text-[#D96B27]">
+                  <div className="flex items-center gap-1.5 text-xs font-bold text-[#C85A28]">
                     <AlertTriangle size={15} />
-                    <span>Viruddha Ahara Detected ({analysis.viruddha_alerts.length})</span>
+                    <span>Viruddha Ahara Warning ({analysis.viruddha_alerts.length})</span>
                   </div>
                   {analysis.viruddha_alerts.map((alert) => (
                     <div
                       key={alert.rule_code}
-                      className="bg-[#FDF0ED] border border-[#D96B27]/40 rounded-xl p-3 text-xs space-y-1"
+                      className="bg-[#FCF0EB] border border-[#C85A28]/35 rounded-2xl p-3.5 text-xs space-y-1.5"
                     >
-                      <strong className="text-[#D96B27] block">{alert.title}</strong>
-                      <p className="text-[11px] text-[#1B3830]/80 leading-relaxed">
+                      <strong className="text-[#9E4218] block font-bold">{alert.title}</strong>
+                      <p className="text-[11px] text-[#17332A]/85 leading-relaxed">
                         {alert.explanation}
                       </p>
-                      <div className="bg-white/80 p-1.5 rounded-lg text-[10px] text-[#2F5D50] font-medium mt-1">
-                        ✦ Remedy: {alert.remedy}
+                      <div className="bg-white/90 p-2 rounded-xl text-[11px] text-[#17332A] font-medium border border-[#C85A28]/20">
+                        ✦ <strong>Remedy:</strong> {alert.remedy}
                       </div>
                     </div>
                   ))}
                 </div>
+              ) : (
+                <div className="bg-[#EDF4F0] border border-[#5E7467]/30 rounded-2xl p-3 text-xs flex items-center gap-2 text-[#17332A]">
+                  <CheckCircle2 size={16} className="text-[#17332A] shrink-0" />
+                  <span>Zero Viruddha Ahara food incompatibilities detected.</span>
+                </div>
               )}
 
               {/* 1-Tap Portion & Ghee Tuner */}
-              <div className="bg-white p-3.5 rounded-2xl border border-[#1B3830]/10 shadow-xs space-y-3">
+              <div className="bg-white p-4 rounded-[24px] border border-[#E6DFD3] shadow-xs space-y-3">
                 <div className="flex items-center justify-between">
-                  <h4 className="text-xs font-bold text-[#1B3830]">Tune Portions & Cooking</h4>
+                  <h4 className="text-xs font-bold text-[#17332A]">
+                    1-Tap Portion &amp; Ghee Tuner
+                  </h4>
                   <button
                     onClick={() => setShowAddDish(!showAddDish)}
-                    className="text-[11px] font-semibold text-[#2F5D50] hover:underline flex items-center gap-1"
+                    className="text-xs font-semibold text-[#C85A28] hover:underline flex items-center gap-1"
                   >
-                    <Plus size={13} />
-                    <span>Add Dish</span>
+                    <Plus size={14} />
+                    <span>Add Missing Dish</span>
                   </button>
                 </div>
 
-                {/* Add Dish Search Picker */}
                 {showAddDish && (
-                  <div className="p-2.5 bg-[#FAF6F0] rounded-xl border border-[#1B3830]/10 space-y-2 text-xs">
+                  <div className="p-2.5 bg-[#F6F1E9] rounded-2xl border border-[#E6DFD3] space-y-2 text-xs">
                     <input
                       type="text"
-                      placeholder="Type dish name (e.g. Paratha, Dal, Raita)..."
+                      placeholder="Search dish (e.g. Aloo Paratha, Dal, Chaas)..."
                       value={dishSearch}
                       onChange={(e) => setDishSearch(e.target.value)}
-                      className="w-full p-2 bg-white rounded-lg border border-[#1B3830]/15 text-xs text-[#1B3830]"
+                      className="w-full p-2 bg-white rounded-xl border border-[#E6DFD3] text-xs text-[#17332A] focus:outline-none focus:border-[#17332A]"
                     />
                     {filteredFoods.length > 0 && (
                       <div className="max-h-32 overflow-y-auto space-y-1">
@@ -415,10 +480,13 @@ export const ScanResultModal: React.FC<ScanResultModalProps> = ({
                           <div
                             key={f.id}
                             onClick={() => addDish(f)}
-                            className="p-1.5 bg-white hover:bg-[#E7EFEA] rounded-lg cursor-pointer flex items-center justify-between text-xs"
+                            className="p-2 bg-white hover:bg-[#EDF4F0] rounded-xl cursor-pointer flex items-center justify-between text-xs"
                           >
-                            <span className="font-medium text-[#1B3830]">{f.name}</span>
-                            <span className="text-[10px] text-[#1B3830]/60">
+                            <span className="font-semibold text-[#17332A]">
+                              {f.name}{' '}
+                              <span className="text-[#5E7467] font-normal">({f.hindi_name})</span>
+                            </span>
+                            <span className="text-[11px] font-bold text-[#C85A28]">
                               +{f.calories_kcal} kcal
                             </span>
                           </div>
@@ -428,63 +496,59 @@ export const ScanResultModal: React.FC<ScanResultModalProps> = ({
                   </div>
                 )}
 
-                {/* Item List with +/- 0.5 step controls */}
-                <div className="space-y-1.5">
+                <div className="space-y-2">
                   {items.map((it) => (
                     <div
                       key={it.food_id}
-                      className="bg-[#FAF6F0] p-2 rounded-xl flex items-center justify-between text-xs"
+                      className="bg-[#F6F1E9] px-3 py-2 rounded-2xl flex items-center justify-between text-xs border border-[#E6DFD3]/70"
                     >
                       <div className="truncate mr-2">
-                        <span className="font-bold text-[#1B3830]">{it.name}</span>
-                        <span className="text-[10px] text-[#1B3830]/60 ml-1">
-                          ({it.unit})
-                        </span>
+                        <span className="font-bold text-[#17332A]">{it.name}</span>
+                        <span className="text-[11px] text-[#5E7467] ml-1.5">({it.unit})</span>
                       </div>
-                      <div className="flex items-center gap-1.5 shrink-0 bg-white p-0.5 rounded-lg border border-[#1B3830]/10">
+                      <div className="flex items-center gap-1.5 shrink-0 bg-white p-1 rounded-full border border-[#E6DFD3]">
                         <button
                           onClick={() => updateQuantity(it.food_id, -0.5)}
-                          className="w-5 h-5 bg-[#FAF6F0] text-[#2F5D50] rounded flex items-center justify-center font-bold"
+                          className="w-6 h-6 bg-[#F6F1E9] hover:bg-[#E6DFD3] text-[#17332A] rounded-full flex items-center justify-center font-bold transition-colors"
                         >
-                          <Minus size={11} />
+                          <Minus size={12} />
                         </button>
-                        <span className="w-6 text-center font-bold text-xs">
+                        <span className="w-7 text-center font-bold text-xs text-[#17332A]">
                           {it.quantity}
                         </span>
                         <button
                           onClick={() => updateQuantity(it.food_id, 0.5)}
-                          className="w-5 h-5 bg-[#2F5D50] text-white rounded flex items-center justify-center font-bold"
+                          className="w-6 h-6 bg-[#17332A] hover:bg-[#234a3e] text-white rounded-full flex items-center justify-center font-bold transition-colors"
                         >
-                          <Plus size={11} />
+                          <Plus size={12} />
                         </button>
                       </div>
                     </div>
                   ))}
                 </div>
 
-                {/* Cooking Style & Meal Time Selectors */}
-                <div className="grid grid-cols-2 gap-2 text-xs pt-1 border-t border-[#1B3830]/5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2 border-t border-[#E6DFD3]">
                   <div>
-                    <label className="block text-[10px] font-bold text-[#1B3830]/70 mb-1">
+                    <label className="block text-[10px] font-bold uppercase tracking-wider text-[#5E7467] mb-1">
                       Cooking Style
                     </label>
-                    <div className="grid grid-cols-2 gap-1 bg-[#FAF6F0] p-0.5 rounded-lg text-[10px]">
+                    <div className="grid grid-cols-2 gap-1 bg-[#F6F1E9] p-1 rounded-full border border-[#E6DFD3] text-[11px]">
                       <button
                         onClick={() => handleCookingStyleChange('home')}
-                        className={`py-1 rounded font-semibold transition-colors ${
+                        className={`py-1.5 rounded-full font-semibold transition-all ${
                           cookingStyle === 'home'
-                            ? 'bg-[#2F5D50] text-white'
-                            : 'text-[#1B3830]/70'
+                            ? 'bg-[#17332A] text-white shadow-xs'
+                            : 'text-[#5E7467]'
                         }`}
                       >
-                        Home
+                        Home Cooked
                       </button>
                       <button
                         onClick={() => handleCookingStyleChange('restaurant_ghee')}
-                        className={`py-1 rounded font-semibold transition-colors ${
+                        className={`py-1.5 rounded-full font-semibold transition-all ${
                           cookingStyle === 'restaurant_ghee'
-                            ? 'bg-[#D96B27] text-white'
-                            : 'text-[#1B3830]/70'
+                            ? 'bg-[#C85A28] text-white shadow-xs'
+                            : 'text-[#5E7467]'
                         }`}
                       >
                         Extra Ghee
@@ -493,13 +557,13 @@ export const ScanResultModal: React.FC<ScanResultModalProps> = ({
                   </div>
 
                   <div>
-                    <label className="block text-[10px] font-bold text-[#1B3830]/70 mb-1">
+                    <label className="block text-[10px] font-bold uppercase tracking-wider text-[#5E7467] mb-1">
                       Meal Time
                     </label>
                     <select
                       value={mealTime}
                       onChange={(e) => handleMealTimeChange(e.target.value as MealTime)}
-                      className="w-full text-[11px] font-semibold bg-[#FAF6F0] p-1.5 rounded-lg border border-[#1B3830]/10 text-[#1B3830]"
+                      className="w-full text-xs font-semibold bg-[#F6F1E9] px-3 py-2 rounded-full border border-[#E6DFD3] text-[#17332A] focus:outline-none"
                     >
                       <option value="morning">Morning (Breakfast)</option>
                       <option value="afternoon">Afternoon (Lunch)</option>
@@ -512,35 +576,39 @@ export const ScanResultModal: React.FC<ScanResultModalProps> = ({
 
               {/* Anupana Remedy Card */}
               {analysis.anupana_remedies.length > 0 && (
-                <div className="bg-[#FAF6F0] p-3 rounded-2xl border border-[#2F5D50]/20 space-y-1.5">
-                  <span className="text-xs font-bold text-[#2F5D50] flex items-center gap-1">
-                    <Sparkles size={14} /> Balance This Meal (Anupana)
+                <div className="bg-white p-4 rounded-[24px] border border-[#E6DFD3] shadow-xs space-y-2">
+                  <span className="text-xs font-bold text-[#17332A] flex items-center gap-1.5">
+                    <Sparkles size={14} className="text-[#B88326]" />
+                    <span>Balance This Meal (Anupana)</span>
                   </span>
-                  <ul className="space-y-1 text-[11px] text-[#1B3830]/80">
+                  <ul className="space-y-1.5 text-xs text-[#17332A]/85">
                     {analysis.anupana_remedies.map((tip, idx) => (
-                      <li key={idx} className="flex items-start gap-1.5">
-                        <span className="font-bold text-[#2F5D50]">✦</span>
-                        <span>{tip}</span>
+                      <li
+                        key={idx}
+                        className="flex items-start gap-2 bg-[#F6F1E9] p-2.5 rounded-xl"
+                      >
+                        <span className="font-bold text-[#C85A28]">✦</span>
+                        <span className="leading-snug">{tip}</span>
                       </li>
                     ))}
                   </ul>
                 </div>
               )}
 
-              {/* Log Meal CTA Button */}
+              {/* Log Meal CTA */}
               <button
                 onClick={handleLogMeal}
                 disabled={isLogging || items.length === 0}
-                className="w-full py-3.5 bg-[#2F5D50] hover:bg-[#1B3830] disabled:bg-gray-400 text-white font-bold text-xs rounded-2xl shadow-lg flex items-center justify-center gap-2 active:scale-98 transition-all"
+                className="w-full py-3.5 bg-[#17332A] hover:bg-[#22493c] disabled:bg-gray-400 text-[#F6F1E9] font-bold text-sm rounded-full shadow-lg flex items-center justify-center gap-2 active:scale-[0.98] transition-all"
               >
                 {isLogging ? (
                   <>
                     <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                    <span>Logging to D1 & Updating Avatar...</span>
+                    <span>Logging &amp; Updating Avatar...</span>
                   </>
                 ) : (
                   <>
-                    <span>Log Meal & Update My Avatar</span>
+                    <span>Log Meal &amp; Update My Avatar</span>
                     <ArrowRight size={16} />
                   </>
                 )}

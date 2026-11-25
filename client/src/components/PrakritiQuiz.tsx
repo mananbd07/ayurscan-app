@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Sparkles, ArrowRight, CheckCircle2, RotateCcw, X } from 'lucide-react';
-import type { PrakritiType, AuthMeResponse } from '../types';
+import type { AuthMeResponse } from '../types';
 import { submitPrakritiQuiz } from '../lib/api';
 
 interface PrakritiQuizProps {
@@ -98,7 +98,6 @@ export const PrakritiQuiz: React.FC<PrakritiQuizProps> = ({ onClose, onQuizCompl
     if (currentStep < QUESTIONS.length - 1) {
       setCurrentStep(currentStep + 1);
     } else {
-      // Calculate breakdown
       let v = 0;
       let p = 0;
       let k = 0;
@@ -110,7 +109,7 @@ export const PrakritiQuiz: React.FC<PrakritiQuizProps> = ({ onClose, onQuizCompl
       const total = v + p + k || 1;
       const vScore = Math.round((v / total) * 100);
       const pScore = Math.round((p / total) * 100);
-      const kScore = 100 - (vScore + pScore);
+      const kScore = Math.max(0, 100 - (vScore + pScore));
       setResults({ vata: vScore, pitta: pScore, kapha: kScore });
       setCompleted(true);
     }
@@ -133,43 +132,44 @@ export const PrakritiQuiz: React.FC<PrakritiQuizProps> = ({ onClose, onQuizCompl
   const currentQ = QUESTIONS[currentStep];
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex flex-col justify-end">
-      <div className="bg-[#FAF6F0] rounded-t-3xl max-w-md mx-auto w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl animate-in slide-in-from-bottom duration-200">
-        {/* Header */}
-        <div className="px-4 py-3 bg-[#2F5D50] text-[#FAF6F0] flex items-center justify-between shrink-0">
+    <div className="fixed inset-0 z-50 bg-[#17332A]/60 backdrop-blur-xs flex items-end sm:items-center justify-center sm:p-4">
+      <div className="bg-[#F6F1E9] rounded-t-[28px] sm:rounded-[28px] max-w-lg w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl border border-[#E6DFD3] animate-fade-slide-up">
+        <div className="px-5 py-4 bg-[#17332A] text-[#F6F1E9] flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2">
-            <Sparkles size={18} className="text-[#D96B27]" />
-            <h3 className="font-bold text-sm">60-Second Classical Prakriti Assessment</h3>
+            <Sparkles size={18} className="text-[#C85A28]" />
+            <h3 className="font-serif-editorial font-semibold text-base">
+              60-Second Prakriti Assessment
+            </h3>
           </div>
           <button
             onClick={onClose}
-            className="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white"
+            aria-label="Close quiz"
+            className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white"
           >
             <X size={16} />
           </button>
         </div>
 
-        {/* Content Area */}
-        <div className="p-4 overflow-y-auto space-y-4">
+        <div className="p-5 overflow-y-auto space-y-4">
           {!completed ? (
             <div className="space-y-4">
-              {/* Progress bar */}
               <div>
-                <div className="flex items-center justify-between text-xs text-[#1B3830]/70 mb-1">
+                <div className="flex items-center justify-between text-xs text-[#5E7467] font-semibold mb-1.5">
                   <span>Question {currentStep + 1} of {QUESTIONS.length}</span>
                   <span>{Math.round(((currentStep + 1) / QUESTIONS.length) * 100)}%</span>
                 </div>
-                <div className="w-full bg-[#1B3830]/10 h-1.5 rounded-full overflow-hidden">
+                <div className="w-full bg-[#E6DFD3] h-2 rounded-full overflow-hidden">
                   <div
-                    className="bg-[#2F5D50] h-full transition-all duration-300 rounded-full"
+                    className="bg-[#17332A] h-full transition-all duration-300 rounded-full"
                     style={{ width: `${((currentStep + 1) / QUESTIONS.length) * 100}%` }}
                   />
                 </div>
               </div>
 
-              {/* Question Box */}
-              <div className="bg-white p-4 rounded-2xl border border-[#1B3830]/10 shadow-xs space-y-3">
-                <h4 className="font-bold text-sm text-[#1B3830]">{currentQ.title}</h4>
+              <div className="bg-white p-5 rounded-[24px] border border-[#E6DFD3] shadow-xs space-y-3">
+                <h4 className="font-serif-editorial font-semibold text-base text-[#17332A]">
+                  {currentQ.title}
+                </h4>
                 <div className="space-y-2">
                   {currentQ.options.map((opt) => {
                     const isSelected = answers[currentStep] === opt.dosha;
@@ -177,59 +177,56 @@ export const PrakritiQuiz: React.FC<PrakritiQuizProps> = ({ onClose, onQuizCompl
                       <button
                         key={opt.dosha}
                         onClick={() => handleSelectOption(opt.dosha)}
-                        className={`w-full p-3 rounded-xl text-left text-xs transition-all flex items-start gap-2.5 border ${
+                        className={`w-full p-3.5 rounded-2xl text-left text-xs transition-all flex items-start gap-2.5 border ${
                           isSelected
-                            ? 'bg-[#E7EFEA] border-[#2F5D50] text-[#1B3830] font-semibold'
-                            : 'bg-[#FAF6F0] border-transparent text-[#1B3830]/80 hover:bg-white'
+                            ? 'bg-[#EDF4F0] border-[#17332A] text-[#17332A] font-semibold'
+                            : 'bg-[#F6F1E9] border-[#E6DFD3]/70 text-[#17332A]/85 hover:bg-white'
                         }`}
                       >
-                        <span className="w-4 h-4 rounded-full border border-[#2F5D50] flex items-center justify-center mt-0.5 shrink-0">
-                          {isSelected && <span className="w-2 h-2 rounded-full bg-[#2F5D50]" />}
+                        <span className="w-4 h-4 rounded-full border border-[#17332A] flex items-center justify-center mt-0.5 shrink-0">
+                          {isSelected && <span className="w-2 h-2 rounded-full bg-[#17332A]" />}
                         </span>
-                        <span className="leading-snug">{opt.text}</span>
+                        <span className="leading-relaxed">{opt.text}</span>
                       </button>
                     );
                   })}
                 </div>
               </div>
 
-              {/* Back / Navigation */}
               {currentStep > 0 && (
                 <button
                   onClick={() => setCurrentStep(currentStep - 1)}
-                  className="text-xs text-[#1B3830]/60 hover:text-[#1B3830] font-semibold"
+                  className="text-xs text-[#5E7467] hover:text-[#17332A] font-semibold"
                 >
                   ← Previous Question
                 </button>
               )}
             </div>
           ) : (
-            /* Results View */
-            <div className="space-y-4 animate-in fade-in duration-200">
-              <div className="bg-white p-4 rounded-2xl border border-[#1B3830]/10 shadow-xs text-center space-y-3">
-                <div className="w-12 h-12 rounded-full bg-[#E7EFEA] text-[#2F5D50] flex items-center justify-center mx-auto">
+            <div className="space-y-4 animate-fade-slide-up">
+              <div className="bg-white p-5 rounded-[24px] border border-[#E6DFD3] shadow-xs text-center space-y-4">
+                <div className="w-12 h-12 rounded-full bg-[#EDF4F0] text-[#17332A] flex items-center justify-center mx-auto">
                   <CheckCircle2 size={24} />
                 </div>
                 <div>
-                  <h4 className="text-base font-extrabold text-[#1B3830]">
+                  <h4 className="font-serif-editorial text-xl font-semibold text-[#17332A]">
                     Your Constitution Identified
                   </h4>
-                  <p className="text-xs text-[#1B3830]/70 mt-0.5">
-                    Based on classical Charaka Samhita physical and metabolic traits
+                  <p className="text-xs text-[#5E7467] mt-0.5">
+                    Based on classical Charaka Samhita metabolic &amp; physiological markers
                   </p>
                 </div>
 
-                {/* Dosha Breakdown Bars */}
                 {results && (
-                  <div className="space-y-2 text-xs text-left pt-2">
+                  <div className="space-y-3 text-xs text-left pt-2">
                     <div>
                       <div className="flex justify-between font-bold mb-1">
-                        <span className="text-[#6B5B95]">Vata (Air & Ether)</span>
+                        <span className="text-[#1F6E7A]">Vata (Air &amp; Space)</span>
                         <span>{results.vata}%</span>
                       </div>
-                      <div className="w-full bg-gray-100 h-2 rounded-full overflow-hidden">
+                      <div className="w-full bg-[#F6F1E9] h-2.5 rounded-full overflow-hidden">
                         <div
-                          className="bg-[#6B5B95] h-full rounded-full"
+                          className="bg-[#1F6E7A] h-full rounded-full"
                           style={{ width: `${results.vata}%` }}
                         />
                       </div>
@@ -237,12 +234,12 @@ export const PrakritiQuiz: React.FC<PrakritiQuizProps> = ({ onClose, onQuizCompl
 
                     <div>
                       <div className="flex justify-between font-bold mb-1">
-                        <span className="text-[#D96B27]">Pitta (Fire & Water)</span>
+                        <span className="text-[#C85A28]">Pitta (Fire &amp; Water)</span>
                         <span>{results.pitta}%</span>
                       </div>
-                      <div className="w-full bg-gray-100 h-2 rounded-full overflow-hidden">
+                      <div className="w-full bg-[#F6F1E9] h-2.5 rounded-full overflow-hidden">
                         <div
-                          className="bg-[#D96B27] h-full rounded-full"
+                          className="bg-[#C85A28] h-full rounded-full"
                           style={{ width: `${results.pitta}%` }}
                         />
                       </div>
@@ -250,12 +247,12 @@ export const PrakritiQuiz: React.FC<PrakritiQuizProps> = ({ onClose, onQuizCompl
 
                     <div>
                       <div className="flex justify-between font-bold mb-1">
-                        <span className="text-[#2F5D50]">Kapha (Earth & Water)</span>
+                        <span className="text-[#17332A]">Kapha (Earth &amp; Water)</span>
                         <span>{results.kapha}%</span>
                       </div>
-                      <div className="w-full bg-gray-100 h-2 rounded-full overflow-hidden">
+                      <div className="w-full bg-[#F6F1E9] h-2.5 rounded-full overflow-hidden">
                         <div
-                          className="bg-[#2F5D50] h-full rounded-full"
+                          className="bg-[#17332A] h-full rounded-full"
                           style={{ width: `${results.kapha}%` }}
                         />
                       </div>
@@ -264,18 +261,17 @@ export const PrakritiQuiz: React.FC<PrakritiQuizProps> = ({ onClose, onQuizCompl
                 )}
               </div>
 
-              {/* Action Buttons */}
               <div className="space-y-2">
                 <button
                   onClick={handleSavePrakriti}
                   disabled={isSubmitting}
-                  className="w-full py-3.5 bg-[#2F5D50] hover:bg-[#1B3830] text-white font-bold text-xs rounded-xl shadow-md flex items-center justify-center gap-2 active:scale-98 transition-all"
+                  className="w-full py-3.5 bg-[#17332A] hover:bg-[#234a3e] text-[#F6F1E9] font-bold text-xs rounded-full shadow-md flex items-center justify-center gap-2 active:scale-[0.98] transition-all"
                 >
                   {isSubmitting ? (
-                    <span>Saving to Profile...</span>
+                    <span>Saving Constitution...</span>
                   ) : (
                     <>
-                      <span>Apply Prakriti to Avatar & Meal Engine</span>
+                      <span>Apply Prakriti to Avatar &amp; Food Engine</span>
                       <ArrowRight size={16} />
                     </>
                   )}
@@ -287,10 +283,10 @@ export const PrakritiQuiz: React.FC<PrakritiQuizProps> = ({ onClose, onQuizCompl
                     setCurrentStep(0);
                     setAnswers([]);
                   }}
-                  className="w-full py-2.5 text-xs text-[#1B3830]/70 hover:text-[#1B3830] font-semibold flex items-center justify-center gap-1.5"
+                  className="w-full py-2 text-xs text-[#5E7467] hover:text-[#17332A] font-semibold flex items-center justify-center gap-1.5"
                 >
                   <RotateCcw size={14} />
-                  <span>Retake Quiz</span>
+                  <span>Retake Assessment</span>
                 </button>
               </div>
             </div>

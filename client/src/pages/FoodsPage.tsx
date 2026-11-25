@@ -28,7 +28,7 @@ interface FoodsPageProps {
 }
 
 const CATEGORIES = [
-  { id: '', label: 'All' },
+  { id: '', label: 'All Dishes' },
   { id: 'roti_bread', label: 'Roti & Bread' },
   { id: 'dal_legume', label: 'Dal & Legumes' },
   { id: 'sabzi', label: 'Sabzi & Curries' },
@@ -48,17 +48,14 @@ export const FoodsPage: React.FC<FoodsPageProps> = ({ thali, setThali }) => {
   const [selectedCategory, setSelectedCategory] = useState<string>('');
   const [selectedVirya, setSelectedVirya] = useState<string>('');
 
-  // Thali Settings
   const [cookingStyle, setCookingStyle] = useState<CookingStyle>('home');
   const [mealTime, setMealTime] = useState<MealTime>('afternoon');
 
-  // Thali Modal / Analysis State
   const [isThaliOpen, setIsThaliOpen] = useState<boolean>(false);
   const [analyzing, setAnalyzing] = useState<boolean>(false);
   const [analysisResult, setAnalysisResult] = useState<PlateAnalysisResult | null>(null);
   const [analysisError, setAnalysisError] = useState<string | null>(null);
 
-  // Fetch foods with debounce on search query
   useEffect(() => {
     let active = true;
     const timer = setTimeout(async () => {
@@ -75,7 +72,7 @@ export const FoodsPage: React.FC<FoodsPageProps> = ({ thali, setThali }) => {
       } finally {
         if (active) setLoading(false);
       }
-    }, 200);
+    }, 180);
 
     return () => {
       active = false;
@@ -83,7 +80,6 @@ export const FoodsPage: React.FC<FoodsPageProps> = ({ thali, setThali }) => {
     };
   }, [searchQuery, selectedCategory, selectedVirya]);
 
-  // Thali operations
   const addToThali = (food: FoodItem) => {
     setThali((prev) => {
       const existing = prev.find((item) => item.food.id === food.id);
@@ -94,7 +90,6 @@ export const FoodsPage: React.FC<FoodsPageProps> = ({ thali, setThali }) => {
       }
       return [...prev, { food, quantity: 1 }];
     });
-    // Reset previous analysis so user knows to re-analyze
     setAnalysisResult(null);
   };
 
@@ -124,11 +119,11 @@ export const FoodsPage: React.FC<FoodsPageProps> = ({ thali, setThali }) => {
     setIsThaliOpen(false);
   };
 
-  // Perform plate analysis
   const handleAnalyze = async () => {
     if (thali.length === 0) return;
     setAnalyzing(true);
     setAnalysisError(null);
+    setIsThaliOpen(true);
     try {
       const res = await analyzePlateRules({
         items: thali.map((t) => ({ food_id: t.food.id, quantity: t.quantity })),
@@ -144,7 +139,6 @@ export const FoodsPage: React.FC<FoodsPageProps> = ({ thali, setThali }) => {
     }
   };
 
-  // Pre-load classic Viruddha test: Chole Bhature + Curd at Dinner
   const loadCurdAtNightTest = () => {
     const bhatura = foods.find((f) => f.slug === 'bhatura');
     const chole = foods.find((f) => f.slug === 'chole-masala');
@@ -163,82 +157,87 @@ export const FoodsPage: React.FC<FoodsPageProps> = ({ thali, setThali }) => {
     }
   };
 
-  // Compute estimated raw calories in Thali
   const rawCaloriesInThali = thali.reduce(
     (sum, t) => sum + t.food.calories_kcal * t.quantity,
     0
   );
 
   return (
-    <div className="pb-28 pt-2 space-y-3.5">
-      {/* Header and Search */}
-      <div className="bg-white p-3.5 rounded-2xl border border-[#1B3830]/10 shadow-sm space-y-3">
-        <div className="flex items-center justify-between">
+    <div className="pb-32 lg:pb-10 space-y-5 animate-fade-slide-up">
+      {/* Editorial Header + Search Controls */}
+      <div className="bg-white p-5 rounded-[28px] border border-[#E6DFD3] shadow-[0_8px_30px_rgb(31,45,38,0.04)] space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h2 className="text-base font-bold text-[#1B3830]">Curated Indian Foods</h2>
-            <p className="text-[11px] text-[#1B3830]/70">ICMR-NIN nutrition + Ayurvedic Dravyaguna</p>
+            <span className="text-[10px] font-bold uppercase tracking-widest text-[#5E7467]">
+              ICMR-NIN Nutrition · Classical Dravyaguna
+            </span>
+            <h2 className="font-serif-editorial text-2xl sm:text-3xl font-semibold text-[#17332A]">
+              Indian Foods &amp; Thali Tester
+            </h2>
           </div>
+
           <button
             onClick={loadCurdAtNightTest}
-            className="text-[11px] font-semibold text-[#D96B27] bg-[#FDF0ED] px-2.5 py-1 rounded-lg border border-[#D96B27]/20 hover:bg-[#FDF0ED]/80 transition-colors"
+            className="self-start sm:self-auto text-xs font-semibold text-[#C85A28] bg-[#FCF0EB] px-3.5 py-2 rounded-full border border-[#C85A28]/25 hover:bg-[#f9e2d8] transition-colors active:scale-95"
           >
-            Load Dinner Test
+            Load Dinner Clash Test
           </button>
         </div>
 
-        {/* Live Search Input */}
-        <div className="relative">
-          <Search className="absolute left-3 top-2.5 text-[#1B3830]/40" size={17} />
-          <input
-            type="text"
-            placeholder="Search Roti, Dal, Paneer, Dahi, Paratha..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-9 pr-8 py-2 text-xs bg-[#FAF6F0] rounded-xl border border-[#1B3830]/10 focus:outline-none focus:border-[#2F5D50] text-[#1B3830]"
-          />
-          {searchQuery && (
-            <button
-              onClick={() => setSearchQuery('')}
-              className="absolute right-2.5 top-2.5 text-xs text-[#1B3830]/40 hover:text-[#1B3830]"
-            >
-              <X size={15} />
-            </button>
-          )}
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
+          {/* Search Input */}
+          <div className="md:col-span-6 relative">
+            <Search className="absolute left-3.5 top-3 text-[#5E7467]" size={16} />
+            <input
+              type="text"
+              placeholder="Search Roti, Dal, Paneer, Dahi, Paratha..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full pl-10 pr-8 py-2.5 text-xs bg-[#F6F1E9] rounded-full border border-[#E6DFD3] focus:outline-none focus:border-[#17332A] text-[#17332A]"
+            />
+            {searchQuery && (
+              <button
+                onClick={() => setSearchQuery('')}
+                className="absolute right-3 top-2.5 text-[#5E7467] hover:text-[#17332A]"
+              >
+                <X size={15} />
+              </button>
+            )}
+          </div>
+
+          {/* Virya Filter Pill Bar */}
+          <div className="md:col-span-6 flex items-center gap-1.5 overflow-x-auto pb-0.5 text-xs">
+            {[
+              { id: '', label: 'All Virya' },
+              { id: 'ushna', label: '🔥 Ushna' },
+              { id: 'sheeta', label: '❄️ Sheeta' },
+              { id: 'neutral', label: '⚖️ Balanced' }
+            ].map((v) => (
+              <button
+                key={v.id}
+                onClick={() => setSelectedVirya(v.id)}
+                className={`px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all ${
+                  selectedVirya === v.id
+                    ? 'bg-[#17332A] text-[#F6F1E9] shadow-xs'
+                    : 'bg-[#F6F1E9] text-[#5E7467] hover:bg-[#ECE5D8] border border-[#E6DFD3]'
+                }`}
+              >
+                {v.label}
+              </button>
+            ))}
+          </div>
         </div>
 
-        {/* Virya Filter Pill Bar */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs">
-          <span className="text-[11px] font-medium text-[#1B3830]/60 mr-1 shrink-0">Virya:</span>
-          {[
-            { id: '', label: 'All' },
-            { id: 'ushna', label: '🔥 Ushna (Heating)' },
-            { id: 'sheeta', label: '❄️ Sheeta (Cooling)' },
-            { id: 'neutral', label: '⚖️ Neutral' }
-          ].map((v) => (
-            <button
-              key={v.id}
-              onClick={() => setSelectedVirya(v.id)}
-              className={`px-2.5 py-1 rounded-full text-[11px] font-medium whitespace-nowrap transition-colors ${
-                selectedVirya === v.id
-                  ? 'bg-[#2F5D50] text-[#FAF6F0] shadow-xs'
-                  : 'bg-[#FAF6F0] text-[#1B3830]/70 hover:bg-[#E7EFEA]'
-              }`}
-            >
-              {v.label}
-            </button>
-          ))}
-        </div>
-
-        {/* Category Horizontal Chips */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs">
+        {/* Category Chips */}
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
           {CATEGORIES.map((cat) => (
             <button
               key={cat.id}
               onClick={() => setSelectedCategory(cat.id)}
-              className={`px-3 py-1 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
+              className={`px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all ${
                 selectedCategory === cat.id
-                  ? 'bg-[#D96B27] text-white shadow-xs'
-                  : 'bg-[#FAF6F0] text-[#1B3830]/80 hover:bg-[#F5EFE6]'
+                  ? 'bg-[#C85A28] text-white shadow-xs'
+                  : 'bg-[#F6F1E9] text-[#17332A]/75 hover:bg-[#ECE5D8]'
               }`}
             >
               {cat.label}
@@ -247,438 +246,424 @@ export const FoodsPage: React.FC<FoodsPageProps> = ({ thali, setThali }) => {
         </div>
       </div>
 
-      {/* Foods Grid / List */}
-      <div className="space-y-2.5">
-        {loading ? (
-          <div className="text-center py-12 text-xs text-[#1B3830]/60">
-            <div className="w-6 h-6 border-2 border-[#2F5D50] border-t-transparent rounded-full animate-spin mx-auto mb-2" />
-            Loading authentic Ayurvedic foods...
-          </div>
-        ) : foods.length === 0 ? (
-          <div className="bg-white p-6 rounded-2xl text-center text-xs text-[#1B3830]/70 border border-[#1B3830]/10">
-            No dishes matching &ldquo;{searchQuery}&rdquo;. Try another Hindi or English term.
-          </div>
-        ) : (
-          foods.map((food) => {
-            const inThali = thali.find((t) => t.food.id === food.id);
+      {/* Main Layout: Responsive Grid + Desktop Sticky Thali Sidebar */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        {/* Foods Grid */}
+        <div className={thali.length > 0 ? 'lg:col-span-8' : 'lg:col-span-12'}>
+          {loading ? (
+            <div className="text-center py-16 text-xs text-[#5E7467]">
+              <div className="w-7 h-7 border-2 border-[#17332A] border-t-transparent rounded-full animate-spin mx-auto mb-2.5" />
+              Loading authentic Indian dishes...
+            </div>
+          ) : foods.length === 0 ? (
+            <div className="bg-white p-8 rounded-[28px] text-center text-xs text-[#5E7467] border border-[#E6DFD3]">
+              No dishes matching &ldquo;{searchQuery}&rdquo;. Try another Hindi or English term.
+            </div>
+          ) : (
+            <div
+              className={`grid gap-3.5 ${
+                thali.length > 0
+                  ? 'grid-cols-1 sm:grid-cols-2'
+                  : 'grid-cols-1 sm:grid-cols-2 xl:grid-cols-3'
+              }`}
+            >
+              {foods.map((food) => {
+                const inThali = thali.find((t) => t.food.id === food.id);
 
-            return (
-              <div
-                key={food.id}
-                className="bg-white rounded-2xl p-3.5 border border-[#1B3830]/10 shadow-xs hover:border-[#2F5D50]/30 transition-all space-y-2"
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <h3 className="font-bold text-sm text-[#1B3830]">{food.name}</h3>
-                      <span className="text-xs font-medium text-[#2F5D50] bg-[#E7EFEA] px-1.5 py-0.2 rounded">
-                        {food.hindi_name}
-                      </span>
+                return (
+                  <div
+                    key={food.id}
+                    className="bg-white rounded-[24px] p-4 border border-[#E6DFD3] shadow-[0_8px_24px_rgb(31,45,38,0.03)] hover:border-[#17332A]/30 transition-all flex flex-col justify-between space-y-3"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <h3 className="font-bold text-sm text-[#17332A] leading-snug">
+                          {food.name}
+                        </h3>
+                        <span className="inline-block text-[11px] font-medium text-[#5E7467] mt-0.5">
+                          {food.hindi_name} · {food.default_unit} ({food.serving_grams}g)
+                        </span>
+                        <div className="text-xs font-extrabold text-[#C85A28] mt-1">
+                          {food.calories_kcal} kcal
+                        </div>
+                      </div>
+
+                      {inThali ? (
+                        <div className="flex items-center gap-1 bg-[#F6F1E9] rounded-full p-1 border border-[#17332A]/20 shrink-0">
+                          <button
+                            onClick={() => updateQuantity(food.id, -1)}
+                            className="w-6 h-6 rounded-full bg-white text-[#17332A] flex items-center justify-center font-bold shadow-xs"
+                          >
+                            <Minus size={12} />
+                          </button>
+                          <span className="w-5 text-center text-xs font-bold text-[#17332A]">
+                            {inThali.quantity}
+                          </span>
+                          <button
+                            onClick={() => updateQuantity(food.id, 1)}
+                            className="w-6 h-6 rounded-full bg-[#17332A] text-white flex items-center justify-center font-bold shadow-xs"
+                          >
+                            <Plus size={12} />
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          onClick={() => addToThali(food)}
+                          className="px-3 py-1.5 bg-[#F6F1E9] hover:bg-[#EDF4F0] text-[#17332A] font-bold text-xs rounded-full border border-[#E6DFD3] flex items-center gap-1 transition-all active:scale-95 shrink-0"
+                        >
+                          <Plus size={13} />
+                          <span>Add</span>
+                        </button>
+                      )}
                     </div>
-                    <p className="text-[11px] text-[#1B3830]/60 mt-0.5">
-                      {food.default_unit} ({food.serving_grams}g) • <strong className="text-[#1B3830]">{food.calories_kcal} kcal</strong>
-                    </p>
-                  </div>
 
-                  {/* Add / Quantity Button */}
-                  {inThali ? (
-                    <div className="flex items-center gap-1.5 bg-[#FAF6F0] rounded-xl p-1 border border-[#2F5D50]/30">
-                      <button
-                        onClick={() => updateQuantity(food.id, -1)}
-                        className="w-6 h-6 rounded-lg bg-white text-[#2F5D50] flex items-center justify-center font-bold text-xs shadow-xs hover:bg-[#FAF6F0]"
-                      >
-                        <Minus size={13} />
-                      </button>
-                      <span className="w-5 text-center text-xs font-bold text-[#1B3830]">
-                        {inThali.quantity}
-                      </span>
-                      <button
-                        onClick={() => updateQuantity(food.id, 1)}
-                        className="w-6 h-6 rounded-lg bg-[#2F5D50] text-white flex items-center justify-center font-bold text-xs shadow-xs hover:bg-[#1B3830]"
-                      >
-                        <Plus size={13} />
-                      </button>
+                    <div className="space-y-2 pt-2 border-t border-[#E6DFD3]/70">
+                      <div className="flex flex-wrap items-center justify-between gap-1.5">
+                        <ViryaPill virya={food.virya} intensity={food.virya_intensity} />
+                        <div className="flex items-center gap-1">
+                          <DoshaBadge dosha="Vata" effect={food.vata_effect} />
+                          <DoshaBadge dosha="Pitta" effect={food.pitta_effect} />
+                          <DoshaBadge dosha="Kapha" effect={food.kapha_effect} />
+                        </div>
+                      </div>
+
+                      {food.anupana_tip && (
+                        <p className="text-[10px] text-[#5E7467] bg-[#F6F1E9] px-2.5 py-1.5 rounded-xl italic flex items-start gap-1.5">
+                          <Info size={12} className="text-[#17332A] shrink-0 mt-0.5" />
+                          <span className="line-clamp-2">{food.anupana_tip}</span>
+                        </p>
+                      )}
                     </div>
-                  ) : (
-                    <button
-                      onClick={() => addToThali(food)}
-                      className="px-2.5 py-1.5 bg-[#FAF6F0] hover:bg-[#E7EFEA] text-[#2F5D50] font-bold text-xs rounded-xl border border-[#2F5D50]/20 flex items-center gap-1 transition-colors active:scale-95"
-                    >
-                      <Plus size={14} />
-                      Add to Thali
-                    </button>
-                  )}
-                </div>
-
-                {/* Ayurvedic Attributes Bar */}
-                <div className="flex flex-wrap items-center justify-between gap-1.5 pt-1 border-t border-[#1B3830]/5">
-                  <ViryaPill virya={food.virya} intensity={food.virya_intensity} />
-                  <div className="flex items-center gap-1">
-                    <DoshaBadge dosha="Vata" effect={food.vata_effect} />
-                    <DoshaBadge dosha="Pitta" effect={food.pitta_effect} />
-                    <DoshaBadge dosha="Kapha" effect={food.kapha_effect} />
                   </div>
-                </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
 
-                {/* Kitchen Balancing Tip */}
-                {food.anupana_tip && (
-                  <p className="text-[10px] text-[#1B3830]/75 bg-[#FAF6F0] px-2 py-1 rounded-lg italic flex items-center gap-1">
-                    <Info size={12} className="text-[#2F5D50] shrink-0" />
-                    <span>{food.anupana_tip}</span>
-                  </p>
-                )}
+        {/* Desktop Sticky Side Drawer for Thali Builder */}
+        {thali.length > 0 && (
+          <aside className="hidden lg:block lg:col-span-4 sticky top-6 bg-white rounded-[28px] p-5 border border-[#E6DFD3] shadow-[0_8px_30px_rgb(31,45,38,0.05)] space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[#5E7467]">
+                  Active Test Plate
+                </span>
+                <h3 className="font-serif-editorial text-xl font-semibold text-[#17332A]">
+                  Your Thali Builder
+                </h3>
               </div>
-            );
-          })
+              <button
+                onClick={clearThali}
+                className="text-xs font-semibold text-[#5E7467] hover:text-[#C85A28]"
+              >
+                Clear
+              </button>
+            </div>
+
+            <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
+              {thali.map((item) => (
+                <div
+                  key={item.food.id}
+                  className="bg-[#F6F1E9] p-2.5 rounded-2xl flex items-center justify-between text-xs border border-[#E6DFD3]/70"
+                >
+                  <div className="truncate mr-2">
+                    <span className="font-bold text-[#17332A] block truncate">{item.food.name}</span>
+                    <span className="text-[10px] text-[#5E7467]">
+                      {Math.round(item.food.calories_kcal * item.quantity)} kcal
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      onClick={() => updateQuantity(item.food.id, -1)}
+                      className="w-6 h-6 bg-white rounded-full flex items-center justify-center border border-[#E6DFD3]"
+                    >
+                      <Minus size={11} />
+                    </button>
+                    <span className="w-5 text-center font-bold">{item.quantity}</span>
+                    <button
+                      onClick={() => updateQuantity(item.food.id, 1)}
+                      className="w-6 h-6 bg-[#17332A] text-white rounded-full flex items-center justify-center"
+                    >
+                      <Plus size={11} />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="pt-2 border-t border-[#E6DFD3] flex items-center justify-between text-xs">
+              <span className="text-[#5E7467] font-medium">Estimated Raw Total</span>
+              <strong className="font-serif-editorial text-xl text-[#C85A28]">
+                {Math.round(rawCaloriesInThali)} kcal
+              </strong>
+            </div>
+
+            <button
+              onClick={handleAnalyze}
+              className="w-full py-3 bg-[#17332A] hover:bg-[#234a3e] text-[#F6F1E9] font-bold text-xs rounded-full shadow-md flex items-center justify-center gap-2 active:scale-98 transition-all"
+            >
+              <Sparkles size={14} className="text-[#C85A28]" />
+              <span>Analyze Thali &amp; Rules</span>
+            </button>
+          </aside>
         )}
       </div>
 
-      {/* Floating Thali Tray Bar */}
+      {/* Mobile Floating Thali Bar */}
       {thali.length > 0 && (
-        <div className="fixed bottom-16 left-0 right-0 z-30 px-3 pointer-events-none">
+        <div className="lg:hidden fixed bottom-22 left-0 right-0 z-30 px-4 pointer-events-none">
           <div className="max-w-md mx-auto pointer-events-auto">
-            <div className="bg-[#2F5D50] text-[#FAF6F0] rounded-2xl p-3 shadow-lg flex items-center justify-between border border-white/20 backdrop-blur-md">
+            <div className="bg-[#17332A] text-[#F6F1E9] rounded-full p-2.5 pl-4 shadow-xl flex items-center justify-between border border-white/15">
               <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-[#FAF6F0] text-[#2F5D50] font-bold flex items-center justify-center text-xs shadow-inner">
+                <div className="w-8 h-8 rounded-full bg-[#F6F1E9] text-[#17332A] font-bold flex items-center justify-center text-xs">
                   {thali.reduce((sum, it) => sum + it.quantity, 0)}
                 </div>
                 <div>
-                  <h4 className="text-xs font-bold leading-tight">Your Thali Test Plate</h4>
-                  <p className="text-[10px] text-[#FAF6F0]/80">
-                    ~{Math.round(rawCaloriesInThali)} kcal • {thali.length} items
+                  <h4 className="text-xs font-bold leading-tight">Your Thali</h4>
+                  <p className="text-[10px] text-[#F6F1E9]/75">
+                    ~{Math.round(rawCaloriesInThali)} kcal · {thali.length} items
                   </p>
                 </div>
               </div>
 
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() => setIsThaliOpen(true)}
-                  className="px-3 py-1.5 bg-[#D96B27] hover:bg-[#C25A1D] text-white text-xs font-bold rounded-xl shadow-md flex items-center gap-1 active:scale-95 transition-all"
-                >
-                  <span>Analyze Thali</span>
-                  <ChevronUp size={14} />
-                </button>
-              </div>
+              <button
+                onClick={handleAnalyze}
+                className="px-4 py-2 bg-[#C85A28] hover:bg-[#b24d20] text-white text-xs font-bold rounded-full shadow-md flex items-center gap-1 active:scale-95 transition-all"
+              >
+                <span>Analyze Thali</span>
+                <ChevronUp size={14} />
+              </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* Full Thali Analyzer Drawer / Modal */}
+      {/* Full Thali Analyzer Modal */}
       {isThaliOpen && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex flex-col justify-end">
-          <div className="bg-[#FAF6F0] rounded-t-3xl max-w-md mx-auto w-full max-h-[85vh] flex flex-col overflow-hidden shadow-2xl animate-in slide-in-from-bottom duration-200">
-            {/* Modal Header */}
-            <div className="px-4 py-3.5 bg-[#2F5D50] text-[#FAF6F0] flex items-center justify-between shrink-0">
+        <div className="fixed inset-0 z-50 bg-[#17332A]/60 backdrop-blur-xs flex items-end sm:items-center justify-center sm:p-4">
+          <div className="bg-[#F6F1E9] rounded-t-[28px] sm:rounded-[28px] max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl border border-[#E6DFD3] animate-fade-slide-up">
+            <div className="px-5 py-4 bg-[#17332A] text-[#F6F1E9] flex items-center justify-between shrink-0">
               <div className="flex items-center gap-2">
-                <Sparkles size={18} className="text-[#D96B27]" />
-                <h3 className="font-bold text-sm">Ayurvedic Thali Analyzer</h3>
+                <Sparkles size={18} className="text-[#C85A28]" />
+                <h3 className="font-serif-editorial font-semibold text-base">
+                  Ayurvedic Thali Analyzer
+                </h3>
               </div>
               <div className="flex items-center gap-2">
                 <button
                   onClick={clearThali}
-                  className="text-xs text-[#FAF6F0]/70 hover:text-white px-2 py-0.5 rounded border border-white/20"
+                  className="text-xs text-[#F6F1E9]/75 hover:text-white px-2.5 py-1 rounded-full border border-white/20"
                 >
                   Clear
                 </button>
                 <button
                   onClick={() => setIsThaliOpen(false)}
-                  className="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white"
+                  className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white"
                 >
                   <X size={16} />
                 </button>
               </div>
             </div>
 
-            {/* Modal Content Scroll Area */}
-            <div className="p-4 overflow-y-auto space-y-4">
-              {/* Cooking Style & Meal Time Selectors */}
-              <div className="grid grid-cols-2 gap-2 text-xs">
-                {/* Cooking Style Toggle */}
-                <div className="bg-white p-2.5 rounded-xl border border-[#1B3830]/10">
-                  <label className="block text-[11px] font-bold text-[#1B3830] mb-1">
-                    Cooking Style:
+            <div className="p-5 overflow-y-auto space-y-4">
+              {/* Controls */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                <div className="bg-white p-3.5 rounded-2xl border border-[#E6DFD3]">
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-[#5E7467] mb-1.5">
+                    Cooking Style
                   </label>
-                  <div className="grid grid-cols-2 gap-1 bg-[#FAF6F0] p-0.5 rounded-lg">
+                  <div className="grid grid-cols-2 gap-1 bg-[#F6F1E9] p-1 rounded-full">
                     <button
                       onClick={() => setCookingStyle('home')}
-                      className={`py-1 text-[11px] font-semibold rounded-md transition-all ${
-                        cookingStyle === 'home'
-                          ? 'bg-[#2F5D50] text-white shadow-xs'
-                          : 'text-[#1B3830]/70'
+                      className={`py-1.5 text-[11px] font-semibold rounded-full transition-all ${
+                        cookingStyle === 'home' ? 'bg-[#17332A] text-white' : 'text-[#5E7467]'
                       }`}
                     >
                       Home Cooked
                     </button>
                     <button
                       onClick={() => setCookingStyle('restaurant_ghee')}
-                      className={`py-1 text-[11px] font-semibold rounded-md transition-all ${
+                      className={`py-1.5 text-[11px] font-semibold rounded-full transition-all ${
                         cookingStyle === 'restaurant_ghee'
-                          ? 'bg-[#D96B27] text-white shadow-xs'
-                          : 'text-[#1B3830]/70'
+                          ? 'bg-[#C85A28] text-white'
+                          : 'text-[#5E7467]'
                       }`}
                     >
                       Restaurant Ghee
                     </button>
                   </div>
-                  {cookingStyle === 'restaurant_ghee' && (
-                    <p className="text-[10px] text-[#D96B27] mt-1 font-medium">
-                      +25% kcal, +6g fat, +0.5 Virya & +1 Pitta load
-                    </p>
-                  )}
                 </div>
 
-                {/* Meal Time Selector */}
-                <div className="bg-white p-2.5 rounded-xl border border-[#1B3830]/10">
-                  <label className="block text-[11px] font-bold text-[#1B3830] mb-1">
-                    Meal Time:
+                <div className="bg-white p-3.5 rounded-2xl border border-[#E6DFD3]">
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-[#5E7467] mb-1.5">
+                    Meal Time
                   </label>
                   <select
                     value={mealTime}
                     onChange={(e) => setMealTime(e.target.value as MealTime)}
-                    className="w-full text-xs font-semibold bg-[#FAF6F0] p-1.5 rounded-lg border border-[#1B3830]/15 text-[#1B3830] focus:outline-none"
+                    className="w-full text-xs font-semibold bg-[#F6F1E9] px-3 py-2 rounded-full border border-[#E6DFD3] text-[#17332A]"
                   >
                     <option value="morning">Breakfast (Morning)</option>
                     <option value="afternoon">Lunch (Noon Agni Peak)</option>
                     <option value="evening">Snack (Evening)</option>
                     <option value="dinner">Dinner (Night Agni Low)</option>
                   </select>
-                  {mealTime === 'dinner' && (
-                    <p className="text-[10px] text-[#2F5D50] mt-1 font-medium">
-                      Activates nighttime Viruddha rules (e.g. Curd)
-                    </p>
-                  )}
                 </div>
               </div>
 
-              {/* Items on the plate */}
-              <div className="space-y-2">
-                <h4 className="text-xs font-bold text-[#1B3830]">Dishes on Your Plate ({thali.length})</h4>
-                <div className="space-y-1.5 max-h-40 overflow-y-auto">
-                  {thali.map((item) => (
-                    <div
-                      key={item.food.id}
-                      className="bg-white p-2 rounded-xl border border-[#1B3830]/10 flex items-center justify-between text-xs"
-                    >
-                      <div className="truncate mr-2">
-                        <span className="font-bold text-[#1B3830]">{item.food.name}</span>
-                        <span className="text-[11px] text-[#1B3830]/60 ml-1">
-                          ({item.food.default_unit})
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-2 shrink-0">
-                        <div className="flex items-center gap-1 bg-[#FAF6F0] rounded-lg p-0.5 border border-[#1B3830]/10">
-                          <button
-                            onClick={() => updateQuantity(item.food.id, -1)}
-                            className="w-5 h-5 bg-white text-[#2F5D50] rounded flex items-center justify-center font-bold"
-                          >
-                            <Minus size={11} />
-                          </button>
-                          <span className="w-5 text-center font-bold text-xs">{item.quantity}</span>
-                          <button
-                            onClick={() => updateQuantity(item.food.id, 1)}
-                            className="w-5 h-5 bg-[#2F5D50] text-white rounded flex items-center justify-center font-bold"
-                          >
-                            <Plus size={11} />
-                          </button>
-                        </div>
+              {/* Dishes */}
+              <div className="space-y-1.5 max-h-40 overflow-y-auto">
+                {thali.map((item) => (
+                  <div
+                    key={item.food.id}
+                    className="bg-white px-3 py-2 rounded-2xl border border-[#E6DFD3] flex items-center justify-between text-xs"
+                  >
+                    <div className="truncate mr-2">
+                      <span className="font-bold text-[#17332A]">{item.food.name}</span>
+                      <span className="text-[11px] text-[#5E7467] ml-1.5">
+                        ({item.food.default_unit})
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <div className="flex items-center gap-1 bg-[#F6F1E9] rounded-full p-0.5 border border-[#E6DFD3]">
                         <button
-                          onClick={() => removeFromThali(item.food.id)}
-                          className="text-[#D96B27] p-1 hover:bg-[#FDF0ED] rounded"
+                          onClick={() => updateQuantity(item.food.id, -1)}
+                          className="w-5 h-5 bg-white text-[#17332A] rounded-full flex items-center justify-center"
                         >
-                          <Trash2 size={14} />
+                          <Minus size={11} />
+                        </button>
+                        <span className="w-5 text-center font-bold">{item.quantity}</span>
+                        <button
+                          onClick={() => updateQuantity(item.food.id, 1)}
+                          className="w-5 h-5 bg-[#17332A] text-white rounded-full flex items-center justify-center"
+                        >
+                          <Plus size={11} />
                         </button>
                       </div>
+                      <button
+                        onClick={() => removeFromThali(item.food.id)}
+                        className="text-[#C85A28] p-1 hover:bg-[#FCF0EB] rounded-full"
+                      >
+                        <Trash2 size={14} />
+                      </button>
                     </div>
-                  ))}
-                </div>
+                  </div>
+                ))}
               </div>
 
-              {/* Action Button: Analyze */}
               <button
                 onClick={handleAnalyze}
                 disabled={analyzing || thali.length === 0}
-                className="w-full py-2.5 bg-[#2F5D50] hover:bg-[#1B3830] disabled:bg-[#1B3830]/30 text-white font-bold text-xs rounded-xl shadow-md flex items-center justify-center gap-2 transition-all active:scale-[0.98]"
+                className="w-full py-3 bg-[#17332A] hover:bg-[#234a3e] disabled:bg-gray-400 text-[#F6F1E9] font-bold text-xs rounded-full shadow-md flex items-center justify-center gap-2"
               >
-                {analyzing ? (
-                  <>
-                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                    <span>Computing Ayurvedic Metrics...</span>
-                  </>
-                ) : (
-                  <>
-                    <Sparkles size={15} />
-                    <span>Run Deterministic Ayurvedic Analysis</span>
-                  </>
-                )}
+                {analyzing ? 'Computing Ayurvedic Metrics...' : 'Re-Run Ayurvedic Plate Analysis'}
               </button>
 
               {analysisError && (
-                <div className="p-3 bg-red-50 text-red-700 text-xs rounded-xl border border-red-200">
+                <div className="p-3 bg-red-50 text-red-700 text-xs rounded-2xl border border-red-200">
                   {analysisError}
                 </div>
               )}
 
-              {/* Analysis Results Display */}
               {analysisResult && (
-                <div className="space-y-3.5 pt-2 border-t border-[#1B3830]/10 animate-in fade-in duration-150">
-                  {/* Calorie & Macro Dashboard */}
-                  <div className="bg-white p-3.5 rounded-2xl border border-[#1B3830]/10 shadow-xs space-y-2">
+                <div className="space-y-3.5 pt-2 border-t border-[#E6DFD3]">
+                  <div className="bg-white p-4 rounded-2xl border border-[#E6DFD3] space-y-2">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-[#1B3830]">Nutritional Aggregation</span>
-                      <span className="text-sm font-extrabold text-[#D96B27]">
+                      <span className="text-xs font-bold text-[#17332A]">Total Plate Energy</span>
+                      <span className="font-serif-editorial text-2xl font-semibold text-[#C85A28]">
                         {analysisResult.total_calories} kcal
                       </span>
                     </div>
 
-                    <div className="grid grid-cols-4 gap-1.5 text-center pt-1 border-t border-[#1B3830]/5">
-                      <div className="bg-[#FAF6F0] p-1.5 rounded-lg">
-                        <span className="block text-[10px] text-[#1B3830]/60 font-medium">Protein</span>
-                        <strong className="text-xs text-[#2F5D50]">{analysisResult.total_protein_g}g</strong>
+                    <div className="grid grid-cols-4 gap-2 text-center pt-2 border-t border-[#E6DFD3]/70">
+                      <div className="bg-[#F6F1E9] p-2 rounded-xl">
+                        <span className="block text-[10px] text-[#5E7467]">Protein</span>
+                        <strong className="text-xs text-[#17332A]">{analysisResult.total_protein_g}g</strong>
                       </div>
-                      <div className="bg-[#FAF6F0] p-1.5 rounded-lg">
-                        <span className="block text-[10px] text-[#1B3830]/60 font-medium">Carbs</span>
-                        <strong className="text-xs text-[#2F5D50]">{analysisResult.total_carbs_g}g</strong>
+                      <div className="bg-[#F6F1E9] p-2 rounded-xl">
+                        <span className="block text-[10px] text-[#5E7467]">Carbs</span>
+                        <strong className="text-xs text-[#17332A]">{analysisResult.total_carbs_g}g</strong>
                       </div>
-                      <div className="bg-[#FAF6F0] p-1.5 rounded-lg">
-                        <span className="block text-[10px] text-[#1B3830]/60 font-medium">Fat</span>
-                        <strong className="text-xs text-[#2F5D50]">{analysisResult.total_fat_g}g</strong>
+                      <div className="bg-[#F6F1E9] p-2 rounded-xl">
+                        <span className="block text-[10px] text-[#5E7467]">Fat</span>
+                        <strong className="text-xs text-[#17332A]">{analysisResult.total_fat_g}g</strong>
                       </div>
-                      <div className="bg-[#FAF6F0] p-1.5 rounded-lg">
-                        <span className="block text-[10px] text-[#1B3830]/60 font-medium">Fiber</span>
-                        <strong className="text-xs text-[#2F5D50]">{analysisResult.total_fiber_g}g</strong>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Thermal Virya Thermometer Card */}
-                  <div className="bg-white p-3.5 rounded-2xl border border-[#1B3830]/10 shadow-xs space-y-2">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-1.5">
-                        <Flame size={16} className="text-[#D96B27]" />
-                        <span className="text-xs font-bold text-[#1B3830]">Plate Thermal Nature (Virya)</span>
-                      </div>
-                      <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-[#FAF6F0] text-[#1B3830]">
-                        Score: {analysisResult.net_virya_score > 0 ? `+${analysisResult.net_virya_score}` : analysisResult.net_virya_score}
-                      </span>
-                    </div>
-
-                    <div className="p-2.5 rounded-xl bg-gradient-to-r from-[#2B7A8B]/10 via-[#FAF6F0] to-[#D96B27]/10 border border-[#1B3830]/5 flex items-center justify-between">
-                      <span className="text-xs font-bold text-[#1B3830]">
-                        {analysisResult.virya_classification}
-                      </span>
-                      <span className="text-[11px] text-[#1B3830]/70 font-medium">
-                        {analysisResult.net_virya_score > 0
-                          ? 'Warming/Ushna digestive stimulation'
-                          : analysisResult.net_virya_score < 0
-                          ? 'Cooling/Sheeta digestive pacification'
-                          : 'Balanced temperature'}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Dosha Impact Breakdown */}
-                  <div className="bg-white p-3.5 rounded-2xl border border-[#1B3830]/10 shadow-xs space-y-2">
-                    <h4 className="text-xs font-bold text-[#1B3830]">Dosha Impact</h4>
-                    <div className="grid grid-cols-3 gap-2">
-                      {/* Vata */}
-                      <div className="bg-[#FAF6F0] p-2 rounded-xl text-center border border-[#1B3830]/5">
-                        <span className="block text-[11px] font-bold text-[#1B3830]">Vata</span>
-                        <span className={`inline-block text-[11px] font-semibold mt-1 px-1.5 py-0.5 rounded ${
-                          analysisResult.dosha_impact.vata.delta > 0
-                            ? 'bg-[#FDF0ED] text-[#D96B27]'
-                            : analysisResult.dosha_impact.vata.delta < 0
-                            ? 'bg-[#E7EFEA] text-[#2F5D50]'
-                            : 'bg-white text-gray-600'
-                        }`}>
-                          {analysisResult.dosha_impact.vata.label}
-                        </span>
-                      </div>
-
-                      {/* Pitta */}
-                      <div className="bg-[#FAF6F0] p-2 rounded-xl text-center border border-[#1B3830]/5">
-                        <span className="block text-[11px] font-bold text-[#1B3830]">Pitta</span>
-                        <span className={`inline-block text-[11px] font-semibold mt-1 px-1.5 py-0.5 rounded ${
-                          analysisResult.dosha_impact.pitta.delta > 0
-                            ? 'bg-[#FDF0ED] text-[#D96B27]'
-                            : analysisResult.dosha_impact.pitta.delta < 0
-                            ? 'bg-[#E7EFEA] text-[#2F5D50]'
-                            : 'bg-white text-gray-600'
-                        }`}>
-                          {analysisResult.dosha_impact.pitta.label}
-                        </span>
-                      </div>
-
-                      {/* Kapha */}
-                      <div className="bg-[#FAF6F0] p-2 rounded-xl text-center border border-[#1B3830]/5">
-                        <span className="block text-[11px] font-bold text-[#1B3830]">Kapha</span>
-                        <span className={`inline-block text-[11px] font-semibold mt-1 px-1.5 py-0.5 rounded ${
-                          analysisResult.dosha_impact.kapha.delta > 0
-                            ? 'bg-[#FDF0ED] text-[#D96B27]'
-                            : analysisResult.dosha_impact.kapha.delta < 0
-                            ? 'bg-[#E7EFEA] text-[#2F5D50]'
-                            : 'bg-white text-gray-600'
-                        }`}>
-                          {analysisResult.dosha_impact.kapha.label}
-                        </span>
+                      <div className="bg-[#F6F1E9] p-2 rounded-xl">
+                        <span className="block text-[10px] text-[#5E7467]">Fiber</span>
+                        <strong className="text-xs text-[#17332A]">{analysisResult.total_fiber_g}g</strong>
                       </div>
                     </div>
                   </div>
 
-                  {/* Viruddha Ahara Warnings */}
+                  <div className="bg-white p-4 rounded-2xl border border-[#E6DFD3] flex items-center justify-between">
+                    <div className="flex items-center gap-2 text-xs">
+                      <Flame size={16} className="text-[#C85A28]" />
+                      <span className="font-bold text-[#17332A]">{analysisResult.virya_classification}</span>
+                    </div>
+                    <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#F6F1E9] text-[#17332A]">
+                      Virya {analysisResult.net_virya_score > 0 ? `+${analysisResult.net_virya_score}` : analysisResult.net_virya_score}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2">
+                    {(['vata', 'pitta', 'kapha'] as const).map((d) => {
+                      const info = analysisResult.dosha_impact[d];
+                      return (
+                        <div key={d} className="bg-white p-2.5 rounded-2xl border border-[#E6DFD3] text-center">
+                          <span className="block text-[11px] font-bold capitalize text-[#17332A]">{d}</span>
+                          <span
+                            className={`inline-block text-[10px] font-bold mt-1 px-2 py-0.5 rounded-full ${
+                              info.direction === 'pacifying'
+                                ? 'bg-[#EDF4F0] text-[#17332A]'
+                                : info.direction === 'aggravating'
+                                ? 'bg-[#FCF0EB] text-[#C85A28]'
+                                : 'bg-[#F6F1E9] text-[#5E7467]'
+                            }`}
+                          >
+                            {info.label}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+
                   {analysisResult.viruddha_alerts.length > 0 ? (
                     <div className="space-y-2">
-                      <div className="flex items-center gap-1.5 text-xs font-bold text-[#D96B27]">
+                      <div className="flex items-center gap-1.5 text-xs font-bold text-[#C85A28]">
                         <AlertTriangle size={15} />
-                        <span>Viruddha Ahara Clash Detected ({analysisResult.viruddha_alerts.length})</span>
+                        <span>Viruddha Ahara Clash ({analysisResult.viruddha_alerts.length})</span>
                       </div>
-
                       {analysisResult.viruddha_alerts.map((alert) => (
                         <div
                           key={alert.rule_code}
-                          className="bg-[#FDF0ED] border border-[#D96B27]/40 rounded-xl p-3 text-xs space-y-1.5"
+                          className="bg-[#FCF0EB] border border-[#C85A28]/35 rounded-2xl p-3.5 text-xs space-y-1.5"
                         >
-                          <div className="flex items-center justify-between">
-                            <strong className="text-[#D96B27] font-bold">{alert.title}</strong>
-                            <span className="text-[10px] font-bold uppercase tracking-wider bg-[#D96B27] text-white px-1.5 py-0.2 rounded">
-                              {alert.severity}
-                            </span>
-                          </div>
-                          <p className="text-[11px] text-[#1B3830]/80 leading-relaxed">
-                            {alert.explanation}
-                          </p>
-                          <div className="bg-white/80 p-2 rounded-lg text-[11px] text-[#2F5D50] font-medium border border-[#D96B27]/20">
-                            <strong>Remedy: </strong> {alert.remedy}
-                          </div>
-                          <div className="text-[10px] text-[#1B3830]/60">
-                            Triggered by: {alert.triggered_by.join(' + ')}
+                          <strong className="text-[#9E4218] block">{alert.title}</strong>
+                          <p className="text-[11px] text-[#17332A]/85">{alert.explanation}</p>
+                          <div className="bg-white/90 p-2 rounded-xl text-[11px] text-[#17332A]">
+                            ✦ <strong>Remedy:</strong> {alert.remedy}
                           </div>
                         </div>
                       ))}
                     </div>
                   ) : (
-                    <div className="bg-[#E7EFEA] border border-[#80B89D]/40 rounded-xl p-3 text-xs flex items-center gap-2 text-[#2F5D50]">
+                    <div className="bg-[#EDF4F0] border border-[#5E7467]/30 rounded-2xl p-3 text-xs flex items-center gap-2 text-[#17332A]">
                       <CheckCircle2 size={16} className="shrink-0" />
-                      <span>No Viruddha Ahara (incompatible food clashes) detected on this plate!</span>
+                      <span>Zero Viruddha Ahara food incompatibilities detected!</span>
                     </div>
                   )}
 
-                  {/* Anupana Balancing Remedies */}
                   {analysisResult.anupana_remedies.length > 0 && (
-                    <div className="bg-white p-3.5 rounded-2xl border border-[#1B3830]/10 shadow-xs space-y-2">
-                      <div className="flex items-center gap-1.5">
-                        <Sparkles size={15} className="text-[#2F5D50]" />
-                        <h4 className="text-xs font-bold text-[#1B3830]">
-                          Indian Kitchen Anupana (Balance This Meal)
-                        </h4>
-                      </div>
-                      <ul className="space-y-1.5">
+                    <div className="bg-white p-4 rounded-2xl border border-[#E6DFD3] space-y-2">
+                      <h4 className="text-xs font-bold text-[#17332A] flex items-center gap-1.5">
+                        <Sparkles size={14} className="text-[#B88326]" />
+                        <span>Indian Kitchen Anupana</span>
+                      </h4>
+                      <ul className="space-y-1.5 text-[11px] text-[#17332A]/85">
                         {analysisResult.anupana_remedies.map((tip, idx) => (
-                          <li
-                            key={idx}
-                            className="text-[11px] text-[#1B3830]/80 bg-[#FAF6F0] p-2 rounded-xl border border-[#1B3830]/5 flex items-start gap-1.5"
-                          >
-                            <span className="font-bold text-[#2F5D50] shrink-0">✦</span>
+                          <li key={idx} className="bg-[#F6F1E9] p-2 rounded-xl flex items-start gap-1.5">
+                            <span className="font-bold text-[#C85A28]">✦</span>
                             <span>{tip}</span>
                           </li>
                         ))}
