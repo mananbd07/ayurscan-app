@@ -311,30 +311,30 @@ export const AyurAvatar: React.FC<AyurAvatarProps> = ({
 
             {/* Character Breathing Group */}
             <g className="animate-breathe" style={{ transform: `translateY(${postureLift}px)` }}>
-              {/* Torso & Flowing Angavastram Robes */}
+              {/* Torso & Flowing Angavastram Robes (apex y=136 connects seamlessly behind neck y=121..141) */}
               <path
-                d={`M ${110 - torsoWidth} 184 Q 110 144 ${110 + torsoWidth} 184 L ${
+                d={`M ${110 - torsoWidth} 186 Q 110 86 ${110 + torsoWidth} 186 L ${
                   110 + torsoWidth + 7
-                } 199 Q 110 207 ${110 - torsoWidth - 7} 199 Z`}
+                } 200 Q 110 208 ${110 - torsoWidth - 7} 200 Z`}
                 fill="url(#editorialRobes)"
                 className="transition-all duration-300"
               />
-              {/* Subtle Collarbone Fold */}
+              {/* Subtle Collarbone Fold & Angavastram Sash */}
               <path
-                d={`M ${110 - torsoWidth * 0.52} 165 Q 110 183 ${110 + torsoWidth * 0.52} 165`}
+                d={`M ${110 - torsoWidth * 0.48} 156 Q 110 176 ${110 + torsoWidth * 0.48} 156`}
                 fill="none"
                 stroke="#C85A28"
                 strokeWidth="3.2"
                 strokeLinecap="round"
-                opacity="0.9"
+                opacity="0.92"
               />
               <path
-                d={`M ${110 - torsoWidth * 0.25} 159 Q 110 171 ${110 + torsoWidth * 0.25} 159`}
+                d={`M ${110 - torsoWidth * 0.24} 148 Q 110 160 ${110 + torsoWidth * 0.24} 148`}
                 fill="none"
                 stroke="#B88326"
                 strokeWidth="1.6"
                 strokeLinecap="round"
-                opacity="0.7"
+                opacity="0.72"
               />
 
               {/* Ears */}

@@ -57,6 +57,10 @@ export const HistoryPage: React.FC = () => {
     try {
       await deleteMeal(mealId);
       setMeals((prev) => prev.filter((m) => m.id !== mealId));
+      const freshDash = await getTodayDashboard().catch(() => null);
+      if (freshDash?.weekly_trend) {
+        setWeeklyTrend(freshDash.weekly_trend);
+      }
       toast.success('Meal removed from your timeline.');
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Delete failed';

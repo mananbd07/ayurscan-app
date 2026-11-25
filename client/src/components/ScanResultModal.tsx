@@ -236,7 +236,7 @@ export const ScanResultModal: React.FC<ScanResultModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-[#11201B]/55 backdrop-blur-md flex items-end sm:items-center justify-center sm:p-4"
+      className="fixed inset-0 z-[70] bg-[#11201B]/55 backdrop-blur-md flex items-end sm:items-center justify-center sm:p-4"
       onClick={onClose}
     >
       <div

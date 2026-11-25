@@ -319,18 +319,22 @@ export const HomePage: React.FC<HomePageProps> = ({
                 </div>
 
                 <p className="text-[10px] text-[#5E7467] text-center">
-                  Zero Viruddha clashes sustain Agni
+                  {agniScore >= 85
+                    ? 'Balanced timing sustains peak Agni'
+                    : agniScore >= 65
+                    ? 'Warm spices & light portions support Agni'
+                    : 'Watch late meals & clashes to restore Agni'}
                 </p>
               </div>
 
               {/* Tile 3: Today's Thermal Balance & Ritu */}
               <div className="bg-white rounded-[28px] p-4 border border-[#E6DFD3] shadow-[0_8px_30px_rgb(31,45,38,0.04)] flex flex-col justify-between space-y-3">
-                <div className="flex items-center justify-between gap-1">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-[#5E7467]">
+                <div className="flex items-center justify-between gap-1.5 flex-wrap">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-[#5E7467] whitespace-nowrap">
                     Thermal &amp; Ritu
                   </span>
                   {ritu ? (
-                    <span className="text-[10px] font-bold text-[#17332A] bg-[#F6F1E9] px-2 py-0.5 rounded-full border border-[#E6DFD3] truncate">
+                    <span className="text-[10px] font-bold text-[#17332A] bg-[#F6F1E9] px-2 py-0.5 rounded-full border border-[#E6DFD3] whitespace-nowrap shrink-0">
                       {ritu.sanskrit_name}
                     </span>
                   ) : (
@@ -365,7 +369,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                   </div>
                 </div>
 
-                <p className="text-[10px] text-[#5E7467] leading-snug line-clamp-2">
+                <p className="text-[10px] text-[#5E7467] leading-relaxed">
                   {ritu?.practical_tip || 'Favor warm freshly cooked Indian meals with cumin and ghee.'}
                 </p>
               </div>

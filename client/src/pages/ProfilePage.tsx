@@ -194,18 +194,18 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onAuthChange }) => {
           <div className="lg:col-span-5 space-y-5">
             {/* Account Card */}
             <div className="bg-white rounded-[28px] p-5 border border-[#E6DFD3] shadow-[0_8px_30px_rgb(31,45,38,0.04)] space-y-4">
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-col sm:flex-row lg:flex-col xl:flex-row sm:items-center lg:items-stretch xl:items-center justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0">
                   <div className="w-14 h-14 rounded-2xl bg-[#17332A] text-[#F6F1E9] flex items-center justify-center font-serif-editorial text-xl font-semibold shadow-sm shrink-0">
                     {user?.name ? user.name.slice(0, 2).toUpperCase() : 'AY'}
                   </div>
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <h3 className="font-serif-editorial text-lg font-semibold text-[#17332A] truncate">
+                      <h3 className="font-serif-editorial text-lg font-semibold text-[#17332A] leading-tight">
                         {user?.name || 'AyurScan Guest'}
                       </h3>
                       <span
-                        className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
+                        className={`text-[10px] font-bold px-2 py-0.5 rounded-full border shrink-0 ${
                           isAuthenticated
                             ? 'bg-[#EDF4F0] text-[#17332A] border-[#5E7467]/30'
                             : 'bg-[#F6F1E9] text-[#5E7467] border-[#E6DFD3]'
@@ -225,7 +225,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onAuthChange }) => {
                   <button
                     type="button"
                     onClick={handleLogout}
-                    className="p-2 text-xs text-[#C85A28] hover:bg-[#FCF0EB] rounded-full flex items-center gap-1 font-semibold active:scale-95 shrink-0"
+                    className="self-start sm:self-auto px-3 py-1.5 text-xs text-[#C85A28] hover:bg-[#FCF0EB] rounded-full flex items-center gap-1 font-semibold active:scale-95 shrink-0"
                   >
                     <LogOut size={15} />
                     <span>Logout</span>
@@ -238,7 +238,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onAuthChange }) => {
                         setAuthMode('login');
                         setAuthError(null);
                       }}
-                      className="px-3 py-1.5 text-xs font-semibold text-[#17332A] bg-[#F6F1E9] hover:bg-[#ECE5D8] rounded-full border border-[#E6DFD3] active:scale-95"
+                      className="px-3.5 py-1.5 text-xs font-semibold text-[#17332A] bg-[#F6F1E9] hover:bg-[#ECE5D8] rounded-full border border-[#E6DFD3] active:scale-95 whitespace-nowrap"
                     >
                       Log In
                     </button>
@@ -248,7 +248,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onAuthChange }) => {
                         setAuthMode('signup');
                         setAuthError(null);
                       }}
-                      className="px-3 py-1.5 text-xs font-bold text-[#F6F1E9] bg-[#17332A] hover:bg-[#234a3e] rounded-full shadow-xs active:scale-95"
+                      className="px-3.5 py-1.5 text-xs font-bold text-[#F6F1E9] bg-[#17332A] hover:bg-[#234a3e] rounded-full shadow-xs active:scale-95 whitespace-nowrap"
                     >
                       Sign Up
                     </button>
@@ -307,10 +307,10 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onAuthChange }) => {
                             <Icon size={14} />
                           </span>
                           <div className="min-w-0">
-                            <span className="text-xs font-bold text-[#17332A] block truncate">
+                            <span className="text-xs font-bold text-[#17332A] block">
                               {d.name}
                             </span>
-                            <span className="text-[10px] text-[#5E7467] block truncate">
+                            <span className="text-[10px] text-[#5E7467] block leading-snug">
                               {d.desc}
                             </span>
                           </div>
@@ -428,7 +428,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onAuthChange }) => {
       {/* Auth Modal */}
       {authMode && (
         <div
-          className="fixed inset-0 z-50 bg-[#11201B]/55 backdrop-blur-md flex items-end sm:items-center justify-center sm:p-4"
+          className="fixed inset-0 z-[70] bg-[#11201B]/55 backdrop-blur-md flex items-end sm:items-center justify-center sm:p-4"
           onClick={() => setAuthMode(null)}
         >
           <div

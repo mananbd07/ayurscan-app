@@ -43,9 +43,9 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
             <button
               type="button"
               onClick={onOpenInstall}
-              className="flex items-center gap-1 text-[11px] font-bold bg-[#17332A] hover:bg-[#22473b] text-[#F6F1E9] px-2.5 py-1 rounded-full shadow-xs active:scale-95 transition-all"
+              className="flex items-center gap-1 text-[11px] font-bold bg-[#17332A] hover:bg-[#22473b] text-white px-2.5 py-1 rounded-full shadow-xs active:scale-95 transition-all"
             >
-              <Smartphone size={12} className="text-[#C85A28]" />
+              <Smartphone size={12} className="text-[#E06D3B]" />
               <span>Get App</span>
             </button>
           )}

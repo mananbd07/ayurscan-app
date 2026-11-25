@@ -104,10 +104,11 @@ export const InstallPrompt: React.FC<InstallPromptProps> = ({
 
   useEffect(() => {
     if (!modalOpen || isNative) return;
+    const controller = new AbortController();
     let cancelled = false;
     setCheckingApk(true);
 
-    fetch(apkUrl, { method: 'HEAD' })
+    fetch(apkUrl, { method: 'HEAD', signal: controller.signal })
       .then((res) => {
         if (cancelled) return;
         const ct = (res.headers.get('content-type') || '').toLowerCase();
@@ -122,6 +123,7 @@ export const InstallPrompt: React.FC<InstallPromptProps> = ({
 
     return () => {
       cancelled = true;
+      controller.abort();
     };
   }, [modalOpen, apkUrl, isNative]);
 
@@ -219,7 +221,7 @@ export const InstallPrompt: React.FC<InstallPromptProps> = ({
 
       {modalOpen && (
         <div
-          className="fixed inset-0 z-50 bg-[#11201B]/55 backdrop-blur-md flex items-end sm:items-center justify-center sm:p-4"
+          className="fixed inset-0 z-[70] bg-[#11201B]/55 backdrop-blur-md flex items-end sm:items-center justify-center sm:p-4"
           onClick={closeModal}
           role="dialog"
           aria-modal="true"
