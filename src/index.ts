@@ -29,13 +29,38 @@ import {
 
 const app = new Hono<{ Bindings: Env }>();
 
-// Enable CORS for API routes
+const ALLOWED_ORIGINS = new Set([
+  'https://localhost',
+  'http://localhost',
+  'capacitor://localhost',
+  'ionic://localhost',
+  'https://mananbidawatka.xyz',
+  'https://ayurscan-app.mananbd07.workers.dev'
+]);
+
+function resolveAllowedOrigin(origin: string): string {
+  if (!origin) return 'https://mananbidawatka.xyz';
+  if (
+    ALLOWED_ORIGINS.has(origin) ||
+    origin.startsWith('http://localhost:') ||
+    origin.startsWith('https://localhost:') ||
+    origin.startsWith('http://127.0.0.1:') ||
+    origin.endsWith('.workers.dev')
+  ) {
+    return origin;
+  }
+  return 'https://mananbidawatka.xyz';
+}
+
+// Enable CORS for web & Capacitor mobile API routes
 app.use(
   '/api/*',
   cors({
-    origin: '*',
+    origin: (origin) => resolveAllowedOrigin(origin),
+    credentials: true,
     allowMethods: ['GET', 'POST', 'DELETE', 'OPTIONS'],
-    allowHeaders: ['Content-Type', 'Authorization', 'X-Guest-Id']
+    allowHeaders: ['Content-Type', 'Authorization', 'X-Guest-Id'],
+    exposeHeaders: ['Set-Cookie']
   })
 );
 

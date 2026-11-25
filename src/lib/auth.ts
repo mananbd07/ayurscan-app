@@ -99,6 +99,19 @@ export function parseCookies(cookieHeader: string | null): Record<string, string
   return cookies;
 }
 
+function getCookiePolicy(c: Context<{ Bindings: Env }>): string {
+  const origin = c.req.header('origin') || '';
+  const isCrossSiteMobile =
+    origin === 'https://localhost' ||
+    origin === 'capacitor://localhost' ||
+    origin === 'ionic://localhost';
+  const isHttps = c.req.url.startsWith('https://');
+  if (isCrossSiteMobile && isHttps) {
+    return 'SameSite=None; Secure';
+  }
+  return isHttps ? 'SameSite=Lax; Secure' : 'SameSite=Lax';
+}
+
 export function getGuestSessionId(c: Context<{ Bindings: Env }>): string {
   const headerGuest = c.req.header('x-guest-id');
   if (headerGuest && headerGuest.trim()) return headerGuest.trim();
@@ -110,9 +123,10 @@ export function getGuestSessionId(c: Context<{ Bindings: Env }>): string {
 
   // Generate new guest ID and set cookie
   const newGuestId = `guest_${generateRandomToken(16)}`;
+  const policy = getCookiePolicy(c);
   c.header(
     'Set-Cookie',
-    `${GUEST_COOKIE_NAME}=${newGuestId}; Path=/; Max-Age=31536000; SameSite=Lax`,
+    `${GUEST_COOKIE_NAME}=${newGuestId}; Path=/; Max-Age=31536000; ${policy}`,
     { append: true }
   );
   return newGuestId;
@@ -167,19 +181,19 @@ export async function getAuthIdentity(c: Context<{ Bindings: Env }>): Promise<Au
 
 export function setSessionCookie(c: Context<{ Bindings: Env }>, token: string): void {
   const maxAge = 30 * 24 * 60 * 60; // 30 days
-  const isHttps = c.req.url.startsWith('https://');
-  const secureFlag = isHttps ? '; Secure' : '';
+  const policy = getCookiePolicy(c);
   c.header(
     'Set-Cookie',
-    `${SESSION_COOKIE_NAME}=${token}; Path=/; Max-Age=${maxAge}; HttpOnly; SameSite=Lax${secureFlag}`,
+    `${SESSION_COOKIE_NAME}=${token}; Path=/; Max-Age=${maxAge}; HttpOnly; ${policy}`,
     { append: true }
   );
 }
 
 export function clearSessionCookie(c: Context<{ Bindings: Env }>): void {
+  const policy = getCookiePolicy(c);
   c.header(
     'Set-Cookie',
-    `${SESSION_COOKIE_NAME}=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax`,
+    `${SESSION_COOKIE_NAME}=; Path=/; Max-Age=0; HttpOnly; ${policy}`,
     { append: true }
   );
 }

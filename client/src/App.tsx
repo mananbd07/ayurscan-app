@@ -6,7 +6,8 @@ import {
   User,
   Camera,
   Calendar,
-  Sparkles
+  Sparkles,
+  Smartphone
 } from 'lucide-react';
 import { TopHeader } from './components/TopHeader';
 import { BottomNav, type NavTab } from './components/BottomNav';
@@ -15,7 +16,7 @@ import { HomePage } from './pages/HomePage';
 import { FoodsPage } from './pages/FoodsPage';
 import { HistoryPage } from './pages/HistoryPage';
 import { ProfilePage } from './pages/ProfilePage';
-import { getHealth, getFoods, getAuthMe, getTodayDashboard } from './lib/api';
+import { getHealth, getFoods, getAuthMe, getTodayDashboard, isCapacitorNative } from './lib/api';
 import type { FoodItem, AvatarStateRecord, UserRecord } from './types';
 
 interface ThaliItem {
@@ -32,6 +33,7 @@ export const App: React.FC = () => {
   const [thali, setThali] = useState<ThaliItem[]>([]);
   const [avatarState, setAvatarState] = useState<AvatarStateRecord | null>(null);
   const [user, setUser] = useState<UserRecord | null>(null);
+  const [showInstallModal, setShowInstallModal] = useState<boolean>(false);
   const [rituInfo, setRituInfo] = useState<{
     sanskrit_name?: string;
     hindi_name?: string;
@@ -101,8 +103,13 @@ export const App: React.FC = () => {
         foodCount={foodCount}
         isOnline={isOnline}
         visionConfigured={visionConfigured}
+        onOpenInstall={() => setShowInstallModal(true)}
       />
-      <InstallPrompt />
+      <InstallPrompt
+        isOpen={showInstallModal}
+        onOpen={() => setShowInstallModal(true)}
+        onClose={() => setShowInstallModal(false)}
+      />
 
       {/* Main Responsive Shell */}
       <div className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:py-6 flex gap-7 items-start">
@@ -185,6 +192,17 @@ export const App: React.FC = () => {
               <Camera size={15} />
               <span>Scan Meal Now</span>
             </button>
+
+            {!isCapacitorNative() && (
+              <button
+                type="button"
+                onClick={() => setShowInstallModal(true)}
+                className="w-full py-2.5 px-4 bg-[#F6F1E9] hover:bg-[#EDE4D5] text-[#17332A] border border-[#E6DFD3] font-semibold text-xs rounded-full flex items-center justify-center gap-2 active:scale-[0.98] transition-all"
+              >
+                <Smartphone size={14} className="text-[#C85A28]" />
+                <span>Get App</span>
+              </button>
+            )}
 
             <div className="flex items-center justify-between px-1 text-[10px] font-medium text-[#5E7467]">
               <span className="flex items-center gap-1.5">

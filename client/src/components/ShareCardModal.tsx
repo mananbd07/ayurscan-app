@@ -92,7 +92,10 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
   };
 
   const handleShare = async () => {
-    const shareUrl = `${window.location.origin}${getBasePath()}/`;
+    const base = getBasePath();
+    const shareUrl = base.startsWith('http')
+      ? `${base}/`
+      : `${window.location.origin}${base}/`;
     if (navigator.share) {
       try {
         await navigator.share({

@@ -11,12 +11,15 @@
     "build:worker": "tsc --noEmit",
     "typecheck": "tsc --noEmit && npm --prefix client run typecheck",
     "d1:migrate:local": "wrangler d1 migrations apply ayurscan-db --local",
-    "d1:seed:local": "wrangler d1 execute ayurscan-db --local --file=./seed.sql"
+    "d1:seed:local": "wrangler d1 execute ayurscan-db --local --file=./seed.sql",
+    "cap:sync": "npm run build && npx cap sync",
+    "cap:android": "npm run build && npx cap sync android && npx cap open android"
   },
   "dependencies": {
     "hono": "^4.7.4"
   },
   "devDependencies": {
+    "@capacitor/android": "^8.6.2",
     "@capacitor/cli": "^8.6.2",
     "@capacitor/core": "^8.6.2",
     "@cloudflare/workers-types": "^4.20250224.0",
