@@ -1,52 +1,60 @@
-# AyurScan — Holistic Ayurvedic Food & Body Guide
+# AyurScan — Hybrid AI Indian Food Scanner & Ayurvedic Body Guide
 
-AyurScan is a mobile-first Progressive Web App (PWA) and Capacitor-ready mobile application that provides instant nutritional and Ayurvedic *Dravyaguna* analysis of Indian meals.
+[![CI](https://github.com/mananbd07/ayurscan-app/actions/workflows/ci.yml/badge.svg)](https://github.com/mananbd07/ayurscan-app/actions/workflows/ci.yml)
 
-Powered by **Cloudflare Workers**, **Hono**, **Cloudflare D1**, **Cloudflare R2**, **Google Gemini Vision AI**, and **React + Vite + Tailwind CSS**.
+**Live Production Storefront / App:** [https://mananbidawatka.xyz/ayurscan/](https://mananbidawatka.xyz/ayurscan/)
 
----
-
-## 🌿 Core Capabilities
-
-1. **63+ Curated Indian Foods Engine:** Realistic ICMR-NIN nutrition combined with traditional Ayurvedic *Virya* (thermal nature), *Dosha* (Vata/Pitta/Kapha) impacts, and practical kitchen *Anupana* balancing remedies.
-2. **Deterministic Viruddha Ahara Clash Detection:** Prevents toxic food clashes (*Ama*) based on Charaka Samhita rules (e.g. Curd at Night, Milk with Citrus/Fish/Salt, Banana with Dairy, Cold Drinks with Fried Food).
-3. **Hybrid Indian Food Vision AI:** Live AI meal scanner using Google Gemini Flash, with a smart offline/demo fallback mode when no API key is configured.
-4. **Hinglish & English Voice Meal Logger:** Speech-to-text parser matching Indian dish names and quantity words (*ek*, *do*, *teen*, *aadha*, *dedh*) with auto-detection of extra ghee/butter.
-5. **Parametric 60-FPS SVG Animated AI Avatar:** State-machine avatar reflecting 48-hour thermal heat accumulation (*Ushna* vs *Sheeta* aura), *Ojas* vitality score (0–100), and rolling 14–30 day body physique shifts.
-6. **Seasonal (*Ritucharya*) Context:** Automatic calculation of the 6 Indian seasons (*Shishira*, *Vasanta*, *Grishma*, *Varsha*, *Sharad*, *Hemanta*) with real-time weather integration.
-7. **Installable PWA & Capacitor Native Wrapper:** Install directly to homescreen as a standalone PWA or build native Android/iOS packages with zero UI changes.
+AyurScan is a full-stack serverless Progressive Web App (PWA) and Capacitor Android application built on **Cloudflare Workers**, **Hono**, **Cloudflare D1**, **Cloudflare R2**, **Google Gemini Vision**, and **React + Vite + Tailwind CSS**.
 
 ---
 
-## 🏗️ Architecture
+## Why It Exists
+
+Generic Western calorie trackers consistently break down on real Indian meals (*thalis*):
+
+- **Indian Portion Units:** Meals are served in *katoris*, *rotis*, *parathas*, and glasses rather than USDA-style gram weights or standardized barcodes.
+- **Cooking-Style Variance:** Restaurant or *dhaba* preparations (`restaurant_ghee`) carry substantially higher lipid load, calories, and heating density than home-cooked equivalents (`home`).
+- **Thermal & Digestive Context:** Traditional Indian nutrition (*Dravyaguna*) evaluates thermal potency (*Virya*: *Ushna* heating vs *Sheeta* cooling), *Dosha* impacts (*Vata*, *Pitta*, *Kapha*), seasonal context (*Ritucharya*), and food incompatibilities (*Viruddha Ahara*) alongside macros.
+
+---
+
+## Architecture
 
 ```text
-E:\Big_Project\Ayurveda App\
-├── src/
-│   ├── index.ts              # Root Hono app (all API routes registered directly on app)
-│   ├── types.ts              # Shared Cloudflare bindings & domain types
-│   ├── lib/
-│   │   ├── ayurveda.ts       # Deterministic nutrition, Virya, Doshas & Viruddha Ahara
-│   │   ├── vision.ts         # Hybrid Gemini Flash Vision & D1 food matcher
-│   │   ├── auth.ts           # Web Crypto PBKDF2-SHA256 & 30-day session cookies
-│   │   ├── avatar.ts         # Dual-window avatar state machine & Ojas calculator
-│   │   ├── ritu.ts           # Indian 6-season Ritucharya & weather engine
-│   │   └── voice.ts          # Hinglish & English quantity/dish parser
-│   └── handlers/
-│       ├── foods.ts          # /api/health, /api/foods, /api/analyze-plate-rules
-│       ├── scanner.ts        # /api/scan-food, /api/meals
-│       ├── auth.ts           # /api/auth/signup, /api/auth/login, /api/profile/prakriti
-│       └── dashboard.ts      # /api/voice-log, /api/dashboard/today
-├── client/                   # Mobile-first React + Vite + Tailwind + PWA frontend
-│   └── src/                  # App shell, TopHeader, BottomNav, AyurAvatar, FoodScanner, etc.
-├── migrations/               # D1 SQL migrations (0001 schema, 0002 personalization)
-├── seed.sql                  # 63 Indian foods + 8 Viruddha Ahara rules
-└── capacitor.config.ts       # Capacitor native packaging configuration
++----------------------------------+
+|  React 18 PWA + Workbox          |
+|  Capacitor 8 Android Wrapper     |
++----------------+-----------------+
+                 | HTTPS / CORS (credentials + SameSite=None on mobile)
+                 v
++----------------------------------+
+|  Cloudflare Workers Edge         |
+|  - Subpath Proxy (/ayurscan/*)   |
+|  - Hono Root API (/api/*)        |
++---+------------+-------------+---+
+    |            |             |
+    v            v             v
++--------+  +---------+  +--------------------+
+| D1 SQL |  | R2      |  | Gemini 3.5 Flash   |
+| 169    |  | Meal    |  | Vision + Hinglish  |
+| Foods  |  | Photos  |  | Fallback           |
+| 8 Rules|  | Bucket  |  | (with Smart Demo)  |
++--------+  +---------+  +--------------------+
 ```
 
 ---
 
-## 🚀 Quick Local Setup
+## Core Engineering Highlights
+
+- **Hybrid Vision + Deterministic Engine:** Gemini 3.5 Flash identifies dishes or packaged food labels into strict JSON (`src/lib/vision.ts`), then resolves items via multi-stage matching (exact/slug/Hindi -> alias -> longest word-boundary phrase -> token overlap) against a deterministic **169-food D1 catalog** and *Dravyaguna* rules engine (`src/lib/ayurveda.ts`) to prevent LLM nutritional hallucinations.
+- **Dual-Window Avatar State Machine:** Separates short-term **48-hour** thermal/mood responses (*Virya* `heat_load_48h`, `thermal_aura`, `short_term_mood`, and `[0, 100]` clamped *Ojas*) from rolling **14–30 day** vitality and physique trends (`long_term_physique_index` clamped to `[-10, +10]` and `healthy_streak_days` in `src/lib/avatar.ts`).
+- **Hinglish NLP Meal Parser:** Phrase-length-prioritized Hindi/English quantity (`ek`, `do`, `teen`, `chaar`, `aadha`, `dedh`, `dhai`) and cooking-style parser (`src/lib/voice.ts`) that strips extra-butter/ghee modifiers *after* cooking-style detection so `"do aloo paratha makkhan ke saath"` resolves to `Aloo Paratha` (qty `2`) rather than mis-routing to `Ghee Paratha`.
+- **Edge Subpath Proxy & PWA Cache Isolation:** Custom Worker subpath prefix rewriting (`/ayurscan/*` -> root asset/API dispatch in `src/index.ts`) paired with Workbox cache versioning (`ayurscan-pwa-v10`) and `navigateFallbackDenylist` so the app runs cleanly under `/ayurscan/` with zero impact on the root portfolio domain.
+- **Security & Testing:** Web Crypto **PBKDF2-SHA256** (`100,000` iterations, 16-byte random salt, constant-time hex comparison) with SHA-256 hashed session tokens (`src/lib/auth.ts`), Capacitor cross-origin `SameSite=None; Secure` session cookies, automated unit test suite (`npm test` using `node:test` + `tsx`), and GitHub Actions CI (`.github/workflows/ci.yml`).
+
+---
+
+## Quick Start & Local Development
 
 ### 1. Install Dependencies
 ```bash
@@ -54,74 +62,40 @@ npm install
 npm --prefix client install
 ```
 
-### 2. Apply Local D1 Database Migrations & Seed
+### 2. Configure Local Secrets & D1 Database
+Copy `.dev.vars.example` to `.dev.vars` (gitignored) and optionally add your Gemini API key (without one, Vision and Voice run cleanly in Smart Demo Fallback mode):
+```bash
+cp .dev.vars.example .dev.vars
+```
+Apply D1 migrations and seed the curated food catalog locally:
 ```bash
 npx wrangler d1 migrations apply ayurscan-db --local
 npx wrangler d1 execute ayurscan-db --local --file=./seed.sql
 ```
 
-### 3. Build & Run Dev Server
+### 3. Typecheck, Test & Build
 ```bash
+npm run typecheck
+npm test
 npm run build
-npm run dev
 ```
-Open **`http://localhost:8787`** in your browser.
 
----
-
-## 🔑 Activating Live Gemini Vision AI (2 Minutes)
-
-By default, the app runs in **Smart Demo Fallback Mode** with zero crashes. To enable live photo recognition:
-
-1. Copy `.dev.vars.example` to `.dev.vars`:
-   ```bash
-   cp .dev.vars.example .dev.vars
-   ```
-2. Add your Gemini API key:
-   ```text
-   GEMINI_API_KEY=AIzaSy...
-   ```
-3. For live Cloudflare production deployment, set the secret:
-   ```bash
-   npx wrangler secret put GEMINI_API_KEY
-   ```
-
----
-
-## 📱 Mobile App Packaging (Capacitor)
-
-The frontend is compiled into `dist/client` and can be wrapped with Capacitor for Google Play Store and Apple App Store:
-
+### 4. Run Local Cloudflare Worker Dev Server
 ```bash
-# 1. Build the web app
-npm run build
+npx wrangler dev
+```
+Open `http://localhost:8787` (or `http://localhost:8787/ayurscan/`) in your browser.
 
-# 2. Add Android platform
-npx cap add android
-
-# 3. Sync web assets
-npx cap sync
-
-# 4. Open in Android Studio
-npx cap open android
+### 5. Capacitor Android Packaging
+```bash
+npm run cap:sync
+npm run cap:android
 ```
 
 ---
 
-## ☁️ Live Cloudflare Production Deployment
+## Disclaimer & License
 
-```bash
-# 1. Create remote D1 database
-npx wrangler d1 create ayurscan-db
-# (Paste database_id into wrangler.toml)
+*Disclaimer: AyurScan provides traditional Ayurvedic dietary awareness (Virya, Dosha balance, Ritucharya, and Viruddha Ahara) and estimated nutritional data for informational and educational purposes only. It is not medical advice, diagnosis, or treatment.*
 
-# 2. Create remote R2 image bucket
-npx wrangler r2 bucket create ayurscan-images
-
-# 3. Apply remote migrations and seed data
-npx wrangler d1 migrations apply ayurscan-db --remote
-npx wrangler d1 execute ayurscan-db --remote --file=./seed.sql
-
-# 4. Deploy Worker + Static Assets
-npx wrangler deploy
-```
+© 2026 Manan Bidawatka — All Rights Reserved (Public portfolio source for technical evaluation).

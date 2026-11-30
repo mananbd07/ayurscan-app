@@ -54,8 +54,10 @@ function cleanApiKey(raw?: string): string {
   return (raw || '').trim().replace(/^['"]|['"]$/g, '').trim();
 }
 
-function sanitizeDiagnostic(message: string, apiKey?: string): string {
-  let cleaned = (message || 'Unknown error').replace(/key=[^&\s"']+/gi, 'key=[REDACTED]');
+export function sanitizeDiagnostic(message: string, apiKey?: string): string {
+  let cleaned = (message || 'Unknown error')
+    .replace(/key=[^&\s"']+/gi, 'key=[REDACTED]')
+    .replace(/AIzaSy[0-9A-Za-z_-]+/g, '[REDACTED]');
   if (apiKey && apiKey.length > 4) {
     cleaned = cleaned.split(apiKey).join('[REDACTED]');
   }
@@ -72,7 +74,7 @@ function uint8ArrayToBase64(bytes: Uint8Array): string {
   return btoa(chunks.join(''));
 }
 
-function extractJsonFromGeminiText(raw: string): any {
+export function extractJsonFromGeminiText(raw: string): any {
   let cleaned = (raw || '').trim();
   // Remove markdown ```json ... ``` or ``` ... ``` fences
   cleaned = cleaned.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();

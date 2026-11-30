@@ -10,6 +10,7 @@
     "build:client": "npm --prefix client run build",
     "build:worker": "tsc --noEmit",
     "typecheck": "tsc --noEmit && npm --prefix client run typecheck",
+    "test": "tsx --test tests/*.test.ts",
     "d1:migrate:local": "wrangler d1 migrations apply ayurscan-db --local",
     "d1:seed:local": "wrangler d1 execute ayurscan-db --local --file=./seed.sql",
     "cap:sync": "npm run build && npx cap sync",
@@ -23,6 +24,7 @@
     "@capacitor/cli": "^8.6.2",
     "@capacitor/core": "^8.6.2",
     "@cloudflare/workers-types": "^4.20250224.0",
+    "tsx": "^4.23.15",
     "typescript": "^5.7.3",
     "wrangler": "^3.114.0"
   }
